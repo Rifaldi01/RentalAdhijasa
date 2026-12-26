@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const first = wrapper.querySelector('.integration-line');
         const clone = first.cloneNode(true);
         clone.querySelectorAll('input, select').forEach(function (field) {
-            field.name = field.name.replace(/lines\\[0\\]/, 'lines[' + index + ']');
+            field.name = field.name.replace(/lines\[0\]/, 'lines[' + index + ']');
             if (field.name.endsWith('[quantity]')) field.value = 1;
             else field.value = '';
         });
