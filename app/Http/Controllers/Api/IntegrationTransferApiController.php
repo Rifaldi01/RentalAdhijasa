@@ -26,7 +26,7 @@ class IntegrationTransferApiController extends Controller
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.item_type' => ['required', Rule::in(['accessory', 'item'])],
             'lines.*.remote_item_id' => ['required', 'integer', 'min:1'],
-            'lines.*.integration_uuid' => ['required', 'uuid'],
+            'lines.*.integration_uuid' => ['nullable', 'uuid'],
             'lines.*.name' => ['required', 'string', 'max:255'],
             'lines.*.serial_number' => ['nullable', 'string', 'max:100'],
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
@@ -48,22 +48,19 @@ class IntegrationTransferApiController extends Controller
                 }
                 $itemSerials[] = $line['serial_number'];
 
-                $mapping = IntegrationItemMapping::query()
-                    ->where('integration_uuid', $line['integration_uuid'])
-                    ->where('remote_system', $data['requester_system'])
-                    ->where('remote_item_id', $line['remote_item_id'])
-                    ->where('serial_number', $line['serial_number'])
+                $item = Item::whereKey($line['remote_item_id'])
+                    ->where('no_seri', $line['serial_number'])
+                    ->lockForUpdate()
                     ->first();
 
-                $item = $mapping ? Item::whereKey($mapping->item_id)->where('no_seri', $line['serial_number'])->first() : null;
-                if (!$mapping || !$item || $item->is_external || (int) $item->status !== 0) {
+                if (!$item || $item->is_external || (int) $item->status !== 0) {
                     return response()->json([
                         'message' => 'Mapping Item tidak ditemukan, nomor seri tidak cocok, atau Item sedang tidak tersedia.',
                         'line' => $index,
                     ], 422);
                 }
 
-                $line['item_id'] = $mapping->item_id;
+                $line['item_id'] = $item->id;
                 $line['accessories_id'] = null;
             } else {
                 $mapping = IntegrationAccessoryMapping::query()
