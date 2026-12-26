@@ -36,10 +36,11 @@ class IntegrationTransferController extends Controller
         return view('employe.integration.history', compact('transfers'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $catalog = ['accessories' => [], 'items' => []];
+        $catalog = ['accessories' => [], 'items' => [], 'divisions' => []];
         $catalogError = null;
+        $selectedDivisionId = (string) $request->query('division_id', '');
         $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
         $secret = (string) config('services.stock_integration.shared_secret');
 
@@ -55,21 +56,26 @@ class IntegrationTransferController extends Controller
                 if ($response->successful() && $response->json('system') === 'penjualan') {
                     $catalog['accessories'] = $response->json('accessories', []);
                     $catalog['items'] = $response->json('items', []);
+                    $catalog['divisions'] = $response->json('divisions', []);
+                    if ($selectedDivisionId !== '' && !collect($catalog['divisions'])->contains(fn ($division) => (string) ($division['id'] ?? '') === $selectedDivisionId)) {
+                        $selectedDivisionId = '';
+                    }
                 } else {
                     $catalogError = 'Katalog PenjualanApp tidak dapat dimuat (HTTP '.$response->status().').';
                 }
-            } catch (\Throwable $exception) {
+            } catch (\\Throwable $exception) {
                 report($exception);
                 $catalogError = 'PenjualanApp tidak dapat dihubungi. Pastikan server dan URL integrasi aktif.';
             }
         }
 
-        return view('employe.integration.create', compact('catalog', 'catalogError'));
+        return view('employe.integration.create', compact('catalog', 'catalogError', 'selectedDivisionId'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'division_id' => ['required', 'integer', 'min:1'],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'lines' => ['required', 'array', 'min:1', 'max:100'],
@@ -132,6 +138,7 @@ class IntegrationTransferController extends Controller
                 'reference' => $validated['reference'] ?? null,
                 'notes' => $validated['notes'] ?? null,
                 'requested_by' => auth()->id(),
+                'metadata' => ['penjualan_division_id' => (int) $validated['division_id']],
             ]);
 
             foreach ($mappedLines as $line) {
@@ -165,6 +172,7 @@ class IntegrationTransferController extends Controller
                     'transfer_uuid' => $transfer->transfer_uuid,
                     'requester_system' => 'rental',
                     'provider_system' => 'penjualan',
+                    'source_division_id' => (int) data_get($transfer->metadata, 'penjualan_division_id'),
                     'reference' => $transfer->reference,
                     'notes' => $transfer->notes,
                     'lines' => $transfer->lines->map(fn ($line) => [
@@ -212,6 +220,7 @@ class IntegrationTransferController extends Controller
                         'transfer_uuid' => $transfer->transfer_uuid,
                         'requester_system' => 'rental',
                         'provider_system' => 'penjualan',
+                        'source_division_id' => (int) data_get($transfer->metadata, 'penjualan_division_id'),
                         'reference' => $transfer->reference,
                         'notes' => $transfer->notes,
                         'lines' => $transfer->lines->map(fn ($line) => [
