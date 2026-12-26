@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\IntegrationTransfer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class IntegrationTransferApiController extends Controller
@@ -28,7 +27,13 @@ class IntegrationTransferApiController extends Controller
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
-        foreach ($data['lines'] as $line) {\n            if ($line['item_type'] === 'item' && (empty($line['serial_number']) || (int) $line['quantity'] !== 1)) {\n                return response()->json(['message' => 'Item harus memiliki nomor seri dan quantity satu per serial.'], 422);\n            }\n        }\n\n        $transfer = DB::transaction(function () use ($data) {
+        foreach ($data['lines'] as $line) {
+            if ($line['item_type'] === 'item' && (empty($line['serial_number']) || (int) $line['quantity'] !== 1)) {
+                return response()->json(['message' => 'Item harus memiliki nomor seri dan quantity satu per serial.'], 422);
+            }
+        }
+
+        $transfer = DB::transaction(function () use ($data) {
             $existing = IntegrationTransfer::where('transfer_uuid', $data['transfer_uuid'])->first();
             if ($existing) {
                 return $existing->load('lines');
