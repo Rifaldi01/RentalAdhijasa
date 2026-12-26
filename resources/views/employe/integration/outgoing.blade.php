@@ -23,7 +23,11 @@
                     @if($transfer->status === 'shipped')
                     <form method="POST" action="{{ route('employe.integration.receive', $transfer) }}">@csrf<button class="btn btn-sm btn-success" onclick="return confirm('Konfirmasi barang sudah diterima?')">Konfirmasi Terima</button></form>
                     @elseif($transfer->status === 'received' && !data_get($transfer->metadata, 'status_sync_error'))
-                    <form method="POST" action="{{ route('employe.integration.return', $transfer) }}">@csrf<button class="btn btn-sm btn-outline-warning" onclick="return confirm('Catat bahwa barang dikembalikan ke PenjualanApp?')">Ajukan Retur</button></form>
+                    <form method="POST" action="{{ route('employe.integration.return', $transfer) }}">@csrf<button class="btn btn-sm btn-outline-warning" onclick="return confirm('Ajukan retur ke PenjualanApp? Stok baru berubah setelah dikonfirmasi PenjualanApp.')">Ajukan Retur</button></form>
+                    @elseif($transfer->status === 'return_requested')
+                    <span class="text-warning">Menunggu konfirmasi retur PenjualanApp</span>
+                    @elseif($transfer->status === 'return_accepted')
+                    <span class="text-success">Retur dikonfirmasi kedua pihak</span>
                     @else <span class="text-muted">-</span> @endif
                 </td>
             </tr>
