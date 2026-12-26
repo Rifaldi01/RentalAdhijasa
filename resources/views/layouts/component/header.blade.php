@@ -1,3 +1,19 @@
+@php
+    $integrationNotifications = collect();
+    if (Auth::check()) {
+        $activeTransferStatuses = ['pending', 'approved', 'preparing', 'shipped', 'sync_pending'];
+        if (Auth::user()->hasRole('employe')) {
+            $incomingNotifications = \\App\\Models\\IntegrationTransfer::incoming()
+                ->with('lines')->whereIn('status', $activeTransferStatuses)->latest()->take(6)->get();
+            $integrationNotifications = $integrationNotifications->concat($incomingNotifications);
+        }
+        $outgoingNotifications = \\App\\Models\\IntegrationTransfer::outgoing()
+            ->with('lines')->where('requested_by', Auth::id())
+            ->whereIn('status', $activeTransferStatuses)->latest()->take(6)->get();
+        $integrationNotifications = $integrationNotifications->concat($outgoingNotifications)
+            ->sortByDesc('created_at')->take(6)->values();
+    }
+@endphp
 <header>
     <div class="topbar d-flex align-items-center">
         <nav class="navbar navbar-expand gap-3 bg-gradient-orange">
@@ -20,17 +36,27 @@
                     </li>
 
                     <li class="nav-item dropdown dropdown-large">
-
-                        <div class="dropdown-menu dropdown-menu-end">
-                            <a href="javascript:;">
-
-                            </a>
+                        <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi permintaan stok">
+                            <i class="bx bx-bell fs-4 text-white"></i>
+                            @if($integrationNotifications->count())
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $integrationNotifications->count() }}</span>
+                            @endif
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 320px; max-width: 380px;">
+                            <h6 class="px-2 py-1 mb-1">Notifikasi Integrasi Stok</h6>
                             <div class="header-notifications-list">
-                                <a class="dropdown-item" href="javascript:;">
-                                </a>
+                                @forelse($integrationNotifications as $notification)
+                                    <a class="dropdown-item text-wrap border-bottom py-2" href="{{ $notification->direction === 'incoming' ? route('employe.integration.incoming') : route('employe.integration.outgoing') }}">
+                                        <div class="fw-semibold">{{ $notification->direction === 'incoming' ? 'Permintaan dari PenjualanApp' : 'Status permintaan ke PenjualanApp' }}</div>
+                                        <small class="text-muted">{{ $notification->reference ?: 'Transfer #'.$notification->id }} · {{ $notification->lines->count() }} jenis barang · {{ ucfirst($notification->status) }}</small>
+                                    </a>
+                                @empty
+                                    <div class="dropdown-item text-muted small">Belum ada notifikasi permintaan stok.</div>
+                                @endforelse
                             </div>
-                            <a href="javascript:;">
-                            </a>
+                            @if(Auth::user()->hasRole('employe'))
+                                <a class="dropdown-item text-center small fw-semibold mt-1" href="{{ route('employe.integration.incoming') }}">Lihat permintaan masuk</a>
+                            @endif
                         </div>
                     </li>
                     <li>
@@ -71,3 +97,19 @@
         </nav>
     </div>
 </header>
+
+@auth
+@push('js')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (!window.Echo) return;
+    @if(auth()->user()->hasRole('employe'))
+        window.Echo.private('integration.rental.employe')
+            .listen('.integration.transfer.updated', function () { window.location.reload(); });
+    @endif
+    window.Echo.private('integration.rental.user.{{ (int) auth()->id() }}')
+        .listen('.integration.transfer.updated', function () { window.location.reload(); });
+});
+</script>
+@endpush
+@endauth
