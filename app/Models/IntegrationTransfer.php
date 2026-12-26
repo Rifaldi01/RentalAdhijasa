@@ -18,6 +18,16 @@ class IntegrationTransfer extends Model
                 event(new \App\Events\IntegrationTransferUpdated($transfer));
             });
         });
+
+        static::updated(function (self $transfer) {
+            if (!$transfer->wasChanged('status') || $transfer->status !== 'return_requested' || $transfer->direction !== 'incoming') {
+                return;
+            }
+
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
+                event(new \App\Events\IntegrationTransferUpdated($transfer));
+            });
+        });
     }
 
     protected $guarded = [];
