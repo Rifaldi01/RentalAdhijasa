@@ -75,7 +75,7 @@ class IntegrationTransferController extends Controller
             'lines' => ['required', 'array', 'min:1', 'max:100'],
             'lines.*.item_type' => ['required', Rule::in(['accessory', 'item'])],
             'lines.*.remote_item_id' => ['required', 'integer', 'min:1'],
-            'lines.*.integration_uuid' => ['required', 'uuid'],
+            'lines.*.integration_uuid' => ['nullable', 'uuid'],
             'lines.*.name' => ['required', 'string', 'max:255'],
             'lines.*.serial_number' => ['nullable', 'string', 'max:120'],
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
@@ -95,20 +95,14 @@ class IntegrationTransferController extends Controller
                 }
                 $itemSerials[] = $line['serial_number'];
 
-                $mapping = IntegrationItemMapping::where('integration_uuid', $line['integration_uuid'])
-                    ->where('remote_system', 'penjualan')
-                    ->where('remote_item_id', $line['remote_item_id'])
-                    ->where('serial_number', $line['serial_number'])
-                    ->first();
-
-                $item = $mapping ? Item::whereKey($mapping->item_id)->where('no_seri', $line['serial_number'])->first() : null;
-                if (!$mapping || !$item) {
+                $item = Item::where('no_seri', $line['serial_number'])->first();
+                if (!$item) {
                     return back()->withInput()->withErrors([
                         'lines' => 'Mapping Item tidak ditemukan atau nomor seri tidak cocok pada baris '.($index + 1).'.',
                     ]);
                 }
 
-                $line['item_id'] = $mapping->item_id;
+                $line['item_id'] = $item->id;
                 $line['accessories_id'] = null;
             } else {
                 $mapping = IntegrationAccessoryMapping::where('integration_uuid', $line['integration_uuid'])
