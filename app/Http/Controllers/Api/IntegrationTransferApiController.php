@@ -224,6 +224,7 @@ class IntegrationTransferApiController extends Controller
                 'pending' => ['approved', 'rejected', 'cancelled'],
                 'approved' => ['preparing', 'cancelled'],
                 'preparing' => ['shipped', 'cancelled'],
+                'return_requested' => ['return_accepted'],
             ];
             $incomingTransitions = [
                 'shipped' => ['received'],
