@@ -46,6 +46,30 @@
             <div class="menu-title">Rental Divisi</div>
         </a>
         </li>
+        <li class="menu-label">Integrasi Stok</li>
+        <li>
+            <a href="javascript:;" class="has-arrow">
+                <div class="parent-icon"><i class='bx bx-transfer-alt'></i></div>
+                <div class="menu-title">Integrasi Penjualan</div>
+            </a>
+            <ul>
+                <li>
+                    <a href="{{ url('employe/integrasi/permintaan') }}">
+                        <i class='bx bx-send'></i> Permintaan ke Penjualan
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url('employe/integrasi/permintaan-masuk') }}">
+                        <i class='bx bx-inbox'></i> Permintaan dari Penjualan
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url('employe/integrasi/riwayat') }}">
+                        <i class='bx bx-history'></i> Riwayat Transfer
+                    </a>
+                </li>
+            </ul>
+        </li>
         <li class="menu-label">Alat</li>
         <li>
             <a href="{{route('employe.item.index')}}">
