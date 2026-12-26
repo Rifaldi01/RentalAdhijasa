@@ -195,6 +195,7 @@ class IntegrationTransferApiController extends Controller
             }
 
             $updates = ['status' => $data['status']];
+            if ($transfer->stock_returned_at) $updates['stock_returned_at'] = $transfer->stock_returned_at;
             if ($data['status'] === 'approved') $updates['approved_at'] = now();
             if ($data['status'] === 'shipped') $updates['shipped_at'] = now();
             if ($data['status'] === 'received') $updates['received_at'] = now();
