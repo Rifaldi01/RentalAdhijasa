@@ -15,6 +15,8 @@ class IntegrationTransfer extends Model
         'shipped_at' => 'datetime',
         'received_at' => 'datetime',
         'returned_at' => 'datetime',
+        'stock_moved_at' => 'datetime',
+        'stock_returned_at' => 'datetime',
     ];
 
     public function lines(): HasMany
