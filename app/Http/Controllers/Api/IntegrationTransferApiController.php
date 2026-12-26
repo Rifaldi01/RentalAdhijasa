@@ -1,12 +1,14 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\\Http\\Controllers\\Api;
 
-use App\Http\Controllers\Controller;
-use App\Models\IntegrationTransfer;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\IntegrationAccessoryMapping;
+use App\\Models\\IntegrationItemMapping;
+use App\\Models\\IntegrationTransfer;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Validation\\Rule;
 
 class IntegrationTransferApiController extends Controller
 {
@@ -14,7 +16,7 @@ class IntegrationTransferApiController extends Controller
     {
         $data = $request->validate([
             'transfer_uuid' => ['required', 'uuid'],
-            'requester_system' => ['required', 'string', 'max:50'],
+            'requester_system' => ['required', 'string', 'max:50', Rule::in(['penjualan'])],
             'provider_system' => ['required', Rule::in(['rental'])],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -27,15 +29,73 @@ class IntegrationTransferApiController extends Controller
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
-        foreach ($data['lines'] as $line) {
-            if ($line['item_type'] === 'item' && (empty($line['serial_number']) || (int) $line['quantity'] !== 1)) {
-                return response()->json(['message' => 'Item harus memiliki nomor seri dan quantity satu per serial.'], 422);
+        $mappedLines = [];
+        foreach ($data['lines'] as $index => $line) {
+            if ($line['item_type'] === 'item') {
+                if (empty($line['serial_number']) || (int) $line['quantity'] !== 1) {
+                    return response()->json([
+                        'message' => 'Setiap Item harus memiliki nomor seri dan quantity satu.',
+                        'line' => $index,
+                    ], 422);
+                }
+
+                $mapping = IntegrationItemMapping::query()
+                    ->where('integration_uuid', $line['integration_uuid'])
+                    ->where('remote_system', $data['requester_system'])
+                    ->where('remote_item_id', $line['remote_item_id'])
+                    ->where('serial_number', $line['serial_number'])
+                    ->first();
+
+                if (!$mapping) {
+                    return response()->json([
+                        'message' => 'Mapping Item tidak ditemukan atau nomor seri tidak cocok.',
+                        'line' => $index,
+                    ], 422);
+                }
+
+                $line['item_id'] = $mapping->item_id;
+                $line['accessories_id'] = null;
+            } else {
+                $mapping = IntegrationAccessoryMapping::query()
+                    ->where('integration_uuid', $line['integration_uuid'])
+                    ->where('remote_system', $data['requester_system'])
+                    ->where('remote_accessories_id', $line['remote_item_id'])
+                    ->first();
+
+                if (!$mapping) {
+                    return response()->json([
+                        'message' => 'Mapping Accessories tidak ditemukan.',
+                        'line' => $index,
+                    ], 422);
+                }
+
+                $line['accessories_id'] = $mapping->accessories_id;
+                $line['item_id'] = null;
             }
+
+            $mappedLines[] = $line;
         }
 
-        $transfer = DB::transaction(function () use ($data) {
-            $existing = IntegrationTransfer::where('transfer_uuid', $data['transfer_uuid'])->first();
+        $requestHash = hash('sha256', json_encode([
+            'requester_system' => $data['requester_system'],
+            'provider_system' => $data['provider_system'],
+            'reference' => $data['reference'] ?? null,
+            'notes' => $data['notes'] ?? null,
+            'lines' => $data['lines'],
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+        $transfer = DB::transaction(function () use ($data, $mappedLines, $requestHash) {
+            $existing = IntegrationTransfer::where('transfer_uuid', $data['transfer_uuid'])
+                ->lockForUpdate()
+                ->first();
+
             if ($existing) {
+                abort_unless(
+                    ($existing->metadata['request_hash'] ?? null) === $requestHash,
+                    409,
+                    'Transfer UUID sudah digunakan dengan payload berbeda.'
+                );
+
                 return $existing->load('lines');
             }
 
@@ -47,13 +107,18 @@ class IntegrationTransferApiController extends Controller
                 'status' => 'pending',
                 'reference' => $data['reference'] ?? null,
                 'notes' => $data['notes'] ?? null,
-                'metadata' => ['received_via_api' => true],
+                'metadata' => [
+                    'received_via_api' => true,
+                    'request_hash' => $requestHash,
+                ],
             ]);
 
-            foreach ($data['lines'] as $line) {
+            foreach ($mappedLines as $line) {
                 $transfer->lines()->create([
                     'item_type' => $line['item_type'],
                     'remote_item_id' => $line['remote_item_id'],
+                    'accessories_id' => $line['accessories_id'],
+                    'item_id' => $line['item_id'],
                     'integration_uuid' => $line['integration_uuid'],
                     'name' => $line['name'],
                     'serial_number' => $line['serial_number'] ?? null,
@@ -79,35 +144,45 @@ class IntegrationTransferApiController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $transfer = IntegrationTransfer::where('transfer_uuid', $uuid)->firstOrFail();
+        $transfer = DB::transaction(function () use ($data, $uuid) {
+            $transfer = IntegrationTransfer::where('transfer_uuid', $uuid)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $outgoingTransitions = [
-            'pending' => ['approved', 'rejected', 'cancelled'],
-            'approved' => ['preparing', 'shipped', 'cancelled'],
-            'preparing' => ['shipped', 'cancelled'],
-            'shipped' => ['received', 'returned'],
-            'received' => ['returned'],
-        ];
-        $incomingTransitions = [
-            'shipped' => ['received'],
-            'received' => ['returned'],
-        ];
+            $outgoingTransitions = [
+                'pending' => ['approved', 'rejected', 'cancelled'],
+                'approved' => ['preparing', 'shipped', 'cancelled'],
+                'preparing' => ['shipped', 'cancelled'],
+                'shipped' => ['received'],
+                'received' => ['returned'],
+            ];
+            $incomingTransitions = [
+                'shipped' => ['received'],
+                'received' => ['returned'],
+            ];
 
-        $transitions = $transfer->direction === 'outgoing'
-            ? $outgoingTransitions
-            : $incomingTransitions;
+            $transitions = $transfer->direction === 'outgoing'
+                ? $outgoingTransitions
+                : $incomingTransitions;
 
-        abort_unless(in_array($data['status'], $transitions[$transfer->status] ?? [], true), 422, 'Invalid transfer status transition.');
+            abort_unless(
+                in_array($data['status'], $transitions[$transfer->status] ?? [], true),
+                422,
+                'Invalid transfer status transition.'
+            );
 
-        $updates = ['status' => $data['status']];
-        if ($data['status'] === 'approved') $updates['approved_at'] = now();
-        if ($data['status'] === 'shipped') $updates['shipped_at'] = now();
-        if ($data['status'] === 'received') $updates['received_at'] = now();
-        if ($data['status'] === 'returned') $updates['returned_at'] = now();
-        if (isset($data['reference'])) $updates['reference'] = $data['reference'];
-        if (isset($data['notes'])) $updates['notes'] = $data['notes'];
+            $updates = ['status' => $data['status']];
+            if ($data['status'] === 'approved') $updates['approved_at'] = now();
+            if ($data['status'] === 'shipped') $updates['shipped_at'] = now();
+            if ($data['status'] === 'received') $updates['received_at'] = now();
+            if ($data['status'] === 'returned') $updates['returned_at'] = now();
+            if (isset($data['reference'])) $updates['reference'] = $data['reference'];
+            if (isset($data['notes'])) $updates['notes'] = $data['notes'];
 
-        $transfer->update($updates);
+            $transfer->update($updates);
+
+            return $transfer->fresh();
+        });
 
         return response()->json([
             'transfer_uuid' => $transfer->transfer_uuid,
