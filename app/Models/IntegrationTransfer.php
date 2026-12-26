@@ -10,7 +10,9 @@ class IntegrationTransfer extends Model
     protected static function booted(): void
     {
         static::saved(function (self $transfer) {
-            event(new \App\Events\IntegrationTransferUpdated($transfer));
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
+                event(new \App\Events\IntegrationTransferUpdated($transfer));
+            });
         });
     }
 
