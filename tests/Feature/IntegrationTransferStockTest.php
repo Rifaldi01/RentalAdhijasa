@@ -90,6 +90,47 @@ class IntegrationTransferStockTest extends TestCase
         return $transfer->load('lines');
     }
 
+    public function test_request_form_loads_available_penjualan_catalog(): void
+    {
+        $user = $this->employe();
+
+        config([
+            'services.stock_integration.shared_secret' => 'test-secret',
+            'services.stock_integration.penjualan_url' => 'https://penjualan.example.test',
+        ]);
+
+        Http::fake([
+            'https://penjualan.example.test/api/integration/v1/catalog' => Http::response([
+                'system' => 'penjualan',
+                'accessories' => [[
+                    'item_type' => 'accessory',
+                    'remote_item_id' => 12,
+                    'integration_uuid' => '11111111-1111-4111-8111-111111111111',
+                    'name' => 'Accessory Penjualan',
+                    'quantity' => 8,
+                ]],
+                'items' => [[
+                    'item_type' => 'item',
+                    'remote_item_id' => 21,
+                    'integration_uuid' => '22222222-2222-4222-8222-222222222222',
+                    'name' => 'Camera Penjualan',
+                    'serial_number' => 'PENJUALAN-001',
+                    'quantity' => 1,
+                ]],
+            ], 200),
+        ]);
+
+        $this->actingAs($user, 'web')
+            ->get(route('employe.integration.create'))
+            ->assertOk()
+            ->assertSee('Accessory Penjualan')
+            ->assertSee('Camera Penjualan')
+            ->assertSee('PENJUALAN-001');
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://penjualan.example.test/api/integration/v1/catalog'
+            && $request->hasHeader('X-Integration-Key', 'test-secret'));
+    }
+
     public function test_shipping_penjualan_request_decrements_rental_stock_and_holds_item(): void
     {
         $user = $this->employe();
