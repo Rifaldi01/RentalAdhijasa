@@ -78,7 +78,7 @@ class IntegrationTransferController extends Controller
                 $transfer->lines()->create([
                     'item_type' => $line['item_type'],
                     'remote_item_id' => $line['remote_item_id'],
-                    'integration_uuid' => $line['integration_uuid'] ?? null,
+                    'integration_uuid' => $line['integration_uuid'] ?: (string) Str::uuid(),
                     'name' => $line['name'],
                     'serial_number' => $line['serial_number'] ?? null,
                     'quantity' => $line['quantity'],
@@ -89,11 +89,11 @@ class IntegrationTransferController extends Controller
         });
 
         $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
-        $token = (string) config('services.stock_integration.penjualan_token');
+        $secret = (string) config('services.stock_integration.shared_secret');
 
-        if ($baseUrl && $token) {
+        if ($baseUrl && $secret) {
             try {
-                $response = Http::acceptJson()->withToken($token)->timeout(15)
+                $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])->timeout(15)
                     ->post($baseUrl . '/api/integration/v1/transfers', [
                         'transfer_uuid' => $transfer->transfer_uuid,
                         'requester_system' => 'rental',
@@ -145,6 +145,8 @@ class IntegrationTransferController extends Controller
             'approved_at' => now(),
         ]);
 
+        $this->syncProviderStatus($transfer, 'approved');
+
         return back()->with('success', 'Permintaan disetujui. Lanjutkan persiapan barang.');
     }
 
@@ -159,6 +161,8 @@ class IntegrationTransferController extends Controller
             'metadata' => array_merge($transfer->metadata ?? [], ['rejection_reason' => $request->reason]),
         ]);
 
+        $this->syncProviderStatus($transfer, 'rejected');
+
         return back()->with('success', 'Permintaan ditolak.');
     }
 
@@ -168,6 +172,8 @@ class IntegrationTransferController extends Controller
         abort_unless($transfer->status === 'approved', 422);
 
         $transfer->update(['status' => 'shipped', 'shipped_at' => now()]);
+
+        $this->syncProviderStatus($transfer, 'shipped');
 
         return back()->with('success', 'Pengiriman dicatat. Pihak peminta harus mengonfirmasi penerimaan.');
     }
@@ -185,6 +191,37 @@ class IntegrationTransferController extends Controller
             'received_at' => now(),
         ]);
 
+        $this->syncProviderStatus($transfer, 'received');
+
         return back()->with('success', 'Penerimaan dicatat. Cocokkan mapping dan stok sebelum barang digunakan.');
+    }
+    private function syncProviderStatus(IntegrationTransfer $transfer, string $status): void
+    {
+        $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
+        $secret = (string) config('services.stock_integration.shared_secret');
+
+        if (!$baseUrl || !$secret) {
+            return;
+        }
+
+        try {
+            $response = Http::acceptJson()
+                ->withHeaders(['X-Integration-Key' => $secret])
+                ->timeout(15)
+                ->patch($baseUrl . '/api/integration/v1/transfers/' . $transfer->transfer_uuid . '/status', [
+                    'status' => $status,
+                ]);
+
+            if (!$response->successful()) {
+                $transfer->update(['metadata' => array_merge($transfer->metadata ?? [], [
+                    'status_sync_error' => 'HTTP ' . $response->status(),
+                ])]);
+            }
+        } catch (\\Throwable $exception) {
+            report($exception);
+            $transfer->update(['metadata' => array_merge($transfer->metadata ?? [], [
+                'status_sync_error' => 'Status belum tersinkron ke PenjualanApp.',
+            ])]);
+        }
     }
 }
