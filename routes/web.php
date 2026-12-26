@@ -32,6 +32,7 @@ Route::group(['middleware' => ['auth:web', 'role:employe'], 'prefix' => 'employe
     Route::post('/integrasi/{transfer}/reject', [IntegrationTransferController::class, 'reject'])->name('employe.integration.reject');
     Route::post('/integrasi/{transfer}/ship', [IntegrationTransferController::class, 'ship'])->name('employe.integration.ship');
     Route::post('/integrasi/{transfer}/receive', [IntegrationTransferController::class, 'receive'])->name('employe.integration.receive');
+    Route::post('/integrasi/{transfer}/return', [IntegrationTransferController::class, 'returnTransfer'])->name('employe.integration.return');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/', function () {
         return redirect()->route('dashboard');
