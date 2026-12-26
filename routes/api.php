@@ -9,6 +9,7 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 Route::prefix('integration/v1')->middleware(['throttle:60,1', 'integration.key'])->group(function () {
+    Route::post('/mappings', [IntegrationMappingApiController::class, 'store']);
     Route::post('/transfers', [IntegrationTransferApiController::class, 'store']);
     Route::patch('/transfers/{uuid}/status', [IntegrationTransferApiController::class, 'updateStatus']);
 });
