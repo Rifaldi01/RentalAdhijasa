@@ -64,6 +64,11 @@
                     </a>
                 </li>
                 <li>
+                    <a href="{{ route('employe.integration.mapping') }}">
+                        <i class='bx bx-link'></i> Mapping Barang
+                    </a>
+                </li>
+                <li>
                     <a href="{{ route('employe.integration.history') }}">
                         <i class='bx bx-history'></i> Riwayat Transfer
                     </a>
