@@ -15,7 +15,7 @@
 <div class="col-md-3 mb-2"><label class="form-label">Nama Barang</label><input name="lines[0][name]" class="form-control" required></div>
 <div class="col-md-2 mb-2"><label class="form-label">No. Seri (Item)</label><input name="lines[0][serial_number]" class="form-control"></div>
 <div class="col-md-1 mb-2"><label class="form-label">Qty</label><input type="number" min="1" name="lines[0][quantity]" value="1" class="form-control" required></div>
-<div class="col-md-2 mb-2"><label class="form-label">UUID Mapping</label><input name="lines[0][integration_uuid]" class="form-control" placeholder="Jika sudah dipetakan"></div>
+<div class="col-md-2 mb-2"><label class="form-label">UUID Mapping (wajib)</label><input name="lines[0][integration_uuid]" class="form-control" placeholder="UUID dari PenjualanApp" required></div>
 </div></div>
 </div>
 <button type="button" id="add-line" class="btn btn-outline-primary"><i class="bx bx-plus"></i> Tambah Barang</button>
