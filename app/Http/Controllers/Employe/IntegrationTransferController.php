@@ -38,7 +38,33 @@ class IntegrationTransferController extends Controller
 
     public function create()
     {
-        return view('employe.integration.create');
+        $catalog = ['accessories' => [], 'items' => []];
+        $catalogError = null;
+        $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
+        $secret = (string) config('services.stock_integration.shared_secret');
+
+        if ($baseUrl === '' || $secret === '') {
+            $catalogError = 'Konfigurasi URL PenjualanApp atau shared secret belum lengkap.';
+        } else {
+            try {
+                $response = Http::acceptJson()
+                    ->withHeaders(['X-Integration-Key' => $secret])
+                    ->timeout(10)
+                    ->get($baseUrl.'/api/integration/v1/catalog');
+
+                if ($response->successful() && $response->json('system') === 'penjualan') {
+                    $catalog['accessories'] = $response->json('accessories', []);
+                    $catalog['items'] = $response->json('items', []);
+                } else {
+                    $catalogError = 'Katalog PenjualanApp tidak dapat dimuat (HTTP '.$response->status().').';
+                }
+            } catch (\\Throwable $exception) {
+                report($exception);
+                $catalogError = 'PenjualanApp tidak dapat dihubungi. Pastikan server dan URL integrasi aktif.';
+            }
+        }
+
+        return view('employe.integration.create', compact('catalog', 'catalogError'));
     }
 
     public function store(Request $request)
