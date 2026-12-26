@@ -1,16 +1,10 @@
 # Integrasi Stok RentalAdhijasa ↔ PenjualanApp
 
-Dokumen ini menjelaskan kontrak API integrasi dua arah. Implementasi pada dokumen ini berada di RentalAdhijasa. PenjualanApp harus mengimplementasikan endpoint pasangan sebelum pertukaran data berjalan end-to-end.
-
-## Mapping barang di RentalAdhijasa
-
-Sebelum Rental menerima permintaan dari PenjualanApp, Employe harus membuat mapping pada menu Integrasi Penjualan → Mapping Barang. Accessories dipasangkan menggunakan ID Accessories PenjualanApp dan UUID integrasi. Item dipasangkan menggunakan ID Item PenjualanApp, UUID integrasi, dan nomor seri yang diambil dari Item Rental. API menolak permintaan jika mapping tidak ditemukan atau nomor seri tidak cocok.
-
-UUID transfer bersifat idempotent: pengiriman ulang UUID dengan payload yang sama mengembalikan transfer yang sudah ada; penggunaan UUID yang sama dengan payload berbeda ditolak.
+Integrasi berjalan dua arah dengan database masing-masing. Kedua aplikasi tidak mengakses database satu sama lain. Pertukaran dilakukan melalui API dengan shared secret dan mapping UUID.
 
 ## Konfigurasi RentalAdhijasa
 
-Tambahkan ke file .env:
+Tambahkan ke `.env`:
 
 ```dotenv
 STOCK_INTEGRATION_SYSTEM=rental
@@ -18,32 +12,51 @@ STOCK_INTEGRATION_SHARED_SECRET=buat-secret-random-panjang-yang-sama-di-kedua-ap
 PENJUALAN_APP_URL=https://alamat-penjualan-app.example
 ```
 
-Jangan commit nilai secret ke Git. Kedua aplikasi harus menggunakan secret yang sama dan URL harus menunjuk ke root aplikasi PenjualanApp.
+PenjualanApp memakai secret yang sama dan `ADHIJASA_RENTAL_URL` yang menunjuk ke root RentalAdhijasa. Jangan commit nilai secret ke Git.
 
-## Autentikasi
+## Mapping
 
-Semua endpoint integrasi memakai header X-Integration-Key berisi shared secret, serta Accept dan Content-Type application/json. Permintaan tanpa secret valid ditolak HTTP 401.
+Di RentalAdhijasa, Employe membuka menu Integrasi Penjualan → Mapping Barang. Buat mapping lokal Rental untuk Accessories dan Item. Masukkan ID lokal barang PenjualanApp pada field remote ID. UUID yang dihasilkan Rental harus disalin ke mapping barang pasangannya di PenjualanApp.
 
-## Membuat permintaan dari PenjualanApp ke RentalAdhijasa
+- Accessories: cocokkan record Accessories pada kedua aplikasi menggunakan UUID yang sama.
+- Item: serial number harus sama di kedua aplikasi dan UUID mapping harus sama.
+- ID database lokal boleh berbeda; API memvalidasi UUID, remote ID, tipe barang, dan serial number.
 
-POST /api/integration/v1/transfers
+## Alur dua arah
 
-Payload wajib berisi transfer_uuid, requester_system=penjualan, provider_system=rental, dan lines. Setiap baris berisi item_type (accessory atau item), remote_item_id, integration_uuid, name, serial_number (wajib untuk item), dan quantity.
+**Rental meminta dari PenjualanApp**
+1. Employe Rental membuat permintaan.
+2. PenjualanApp menerima dan menyetujui permintaan.
+3. PenjualanApp menyiapkan dan mengirim barang; stok Accessories berkurang dan Item ditandai eksternal.
+4. Rental mengonfirmasi penerimaan; stok Accessories bertambah dan Item tersedia di Rental.
+5. Jika dikembalikan, Rental mencatat retur; stok Rental berkurang dan PenjualanApp memulihkan stoknya.
 
-Endpoint bersifat idempotent berdasarkan transfer_uuid. Kirim ulang UUID yang sama untuk retry, bukan membuat permintaan duplikat.
+**PenjualanApp meminta dari Rental**
+1. Gudang PenjualanApp membuat permintaan.
+2. Rental menerima, menyetujui, menyiapkan, dan mengirim.
+3. Saat dikirim, stok Accessories Rental berkurang dan Item ditandai eksternal.
+4. PenjualanApp mengonfirmasi penerimaan; stok Accessories bertambah dan Item menjadi tersedia di PenjualanApp.
+5. Jika dikembalikan, PenjualanApp mencatat retur; stok PenjualanApp berkurang dan Rental memulihkan stoknya.
 
-## Perubahan status permintaan Rental ke PenjualanApp
+Mutasi stok dilakukan dalam transaksi database dengan row lock dan penanda waktu agar tidak terproses dua kali. Item memakai flag `items.is_external` di RentalAdhijasa; PenjualanApp memakai `items.is_external` dan `item_ins.is_external`. Flag tersebut mencegah Item yang sedang berada di aplikasi lain dipakai bersamaan dalam daftar ketersediaan dan permintaan internal.
 
-PATCH /api/integration/v1/transfers/{transfer_uuid}/status
+## API
 
-Status yang didukung: approved, rejected, preparing, shipped, received, returned, cancelled.
+Semua endpoint memakai header `X-Integration-Key`:
 
-Alur normal: pending → approved → preparing → shipped → received. Retur dapat dicatat setelah barang diterima. Untuk permintaan masuk, Employe mencatat persetujuan, persiapan, lalu pengiriman.
+- `POST /api/integration/v1/transfers`
+- `PATCH /api/integration/v1/transfers/{transfer_uuid}/status`
 
-## Catatan penting sebelum produksi
+UUID transfer idempotent: retry dengan UUID dan payload yang sama tidak membuat transfer duplikat; UUID sama dengan payload berbeda ditolak. Callback status menerima hanya transisi yang sah sesuai arah transfer.
 
-- Endpoint pasangan pada PenjualanApp belum dibuat. Tanpa endpoint tersebut, permintaan keluar akan tersimpan sebagai sync_pending atau gagal sinkron.
-- Menu Employe menyediakan pencatatan permintaan, persetujuan, pengiriman, penerimaan, dan retur.
-- Perubahan kuantitas stok belum dijalankan otomatis oleh modul ini. Sebelum produksi, kedua aplikasi perlu menerapkan reservasi/pengurangan stok ketika barang dikirim dan penambahan stok ketika penerima mengonfirmasi barang diterima, dengan transaksi database dan audit movement.
-- Mapping Accessories menggunakan integration_uuid; mapping Item menggunakan UUID dan nomor seri. Jangan mencocokkan barang hanya berdasarkan nama.
-- Uji integrasi di staging dengan backup database. Jangan gunakan migrate:fresh pada database yang berisi data.
+## Migrasi dan pengujian
+
+Backup database sebelum deploy. Jalankan migrasi normal pada kedua aplikasi:
+
+```bash
+php artisan migrate --force
+php artisan route:list
+php artisan test
+```
+
+Jangan gunakan `migrate:fresh` pada database berisi data. Pengujian PHP syntax Rental saat ini lulus; pengujian runtime, migrasi pada database nyata, dan end-to-end dua aplikasi tetap harus diselesaikan pada staging sebelum merge dan produksi.
