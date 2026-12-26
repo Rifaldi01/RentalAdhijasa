@@ -21,7 +21,7 @@ Route::group(['middleware' => ['auth:web'], 'prefix' => 'employe'], function () 
     Route::resource('/profile/edit', EditController::class)->names('profile.edit');
 });
 
-Route::group(['middleware' => ['auth:web', 'role:employe'], 'prefix' => 'employe'], function () {
+Route::group(['middleware' => ['auth:web', 'role:employe'], 'prefix' => 'employe'], function () {\n    Route::get('/integrasi/permintaan', [IntegrationTransferController::class, 'outgoing'])->name('employe.integration.outgoing');\n    Route::get('/integrasi/permintaan/buat', [IntegrationTransferController::class, 'create'])->name('employe.integration.create');\n    Route::post('/integrasi/permintaan', [IntegrationTransferController::class, 'store'])->name('employe.integration.store');\n    Route::get('/integrasi/permintaan-masuk', [IntegrationTransferController::class, 'incoming'])->name('employe.integration.incoming');\n    Route::get('/integrasi/riwayat', [IntegrationTransferController::class, 'history'])->name('employe.integration.history');\n    Route::post('/integrasi/{transfer}/approve', [IntegrationTransferController::class, 'approve'])->name('employe.integration.approve');\n    Route::post('/integrasi/{transfer}/reject', [IntegrationTransferController::class, 'reject'])->name('employe.integration.reject');\n    Route::post('/integrasi/{transfer}/ship', [IntegrationTransferController::class, 'ship'])->name('employe.integration.ship');\n    Route::post('/integrasi/{transfer}/receive', [IntegrationTransferController::class, 'receive'])->name('employe.integration.receive');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/', function () {
         return redirect()->route('dashboard');
