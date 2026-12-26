@@ -9,7 +9,11 @@ class IntegrationTransfer extends Model
 {
     protected static function booted(): void
     {
-        static::saved(function (self $transfer) {
+        static::created(function (self $transfer) {
+            if ($transfer->direction !== 'incoming') {
+                return;
+            }
+
             \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
                 event(new \App\Events\IntegrationTransferUpdated($transfer));
             });
