@@ -34,7 +34,8 @@ class IntegrationTransferApiController extends Controller
             ->where('status', 0)
             ->whereNotNull('no_seri')
             ->get()
-            ->filter(fn ($item) => trim((string) $item->no_seri) !== '')
+            ->filter(fn ($item) => trim((string) $item->no_seri) !== '' && !IntegrationTransfer::whereIn('status', ['pending', 'approved', 'preparing', 'shipped'])
+                ->whereHas('lines', fn ($query) => $query->where('item_type', 'item')->where('serial_number', $item->no_seri))->exists())
             ->map(fn ($item) => [
                 'item_type' => 'item',
                 'remote_item_id' => (int) $item->id,
