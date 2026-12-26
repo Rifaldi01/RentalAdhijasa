@@ -100,13 +100,36 @@
 @push('js')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    if (!window.Echo) return;
+    const trigger = document.querySelector('[data-integration-notification-trigger]');
+    const badge = document.getElementById('integration-notification-badge');
+
+    if (trigger) {
+        trigger.addEventListener('show.bs.dropdown', function () {
+            fetch(@json(route('employe.integration.notifications.read')), {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': @json(csrf_token()),
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'same-origin'
+            }).then(response => {
+                if (!response.ok) throw new Error('Gagal menandai notifikasi telah dibaca.');
+                if (badge) {
+                    badge.textContent = '0';
+                    badge.classList.add('d-none');
+                }
+            }).catch(error => console.error(error));
+        });
+    }
+
     @if(auth()->user()->hasRole('employe'))
-        window.Echo.private('integration.rental.employe')
-            .listen('.integration.transfer.requested', function () { window.location.reload(); })
-            .listen('.integration.transfer.return.requested', function () { window.location.reload(); });
+        if (window.Echo) {
+            window.Echo.private('integration.rental.employe')
+                .listen('.integration.transfer.requested', function () { window.location.reload(); })
+                .listen('.integration.transfer.return.requested', function () { window.location.reload(); });
+        }
     @endif
-});
-</script>
+});</script>
 @endpush
 @endauth
