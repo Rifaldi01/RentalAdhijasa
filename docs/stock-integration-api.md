@@ -2,6 +2,12 @@
 
 Dokumen ini menjelaskan kontrak API integrasi dua arah. Implementasi pada dokumen ini berada di RentalAdhijasa. PenjualanApp harus mengimplementasikan endpoint pasangan sebelum pertukaran data berjalan end-to-end.
 
+## Mapping barang di RentalAdhijasa
+
+Sebelum Rental menerima permintaan dari PenjualanApp, Employe harus membuat mapping pada menu Integrasi Penjualan → Mapping Barang. Accessories dipasangkan menggunakan ID Accessories PenjualanApp dan UUID integrasi. Item dipasangkan menggunakan ID Item PenjualanApp, UUID integrasi, dan nomor seri yang diambil dari Item Rental. API menolak permintaan jika mapping tidak ditemukan atau nomor seri tidak cocok.
+
+UUID transfer bersifat idempotent: pengiriman ulang UUID dengan payload yang sama mengembalikan transfer yang sudah ada; penggunaan UUID yang sama dengan payload berbeda ditolak.
+
 ## Konfigurasi RentalAdhijasa
 
 Tambahkan ke file .env:
@@ -32,7 +38,7 @@ PATCH /api/integration/v1/transfers/{transfer_uuid}/status
 
 Status yang didukung: approved, rejected, preparing, shipped, received, returned, cancelled.
 
-Alur normal: pending → approved → preparing → shipped → received. Retur dapat dicatat setelah barang diterima.
+Alur normal: pending → approved → preparing → shipped → received. Retur dapat dicatat setelah barang diterima. Untuk permintaan masuk, Employe mencatat persetujuan, persiapan, lalu pengiriman.
 
 ## Catatan penting sebelum produksi
 
