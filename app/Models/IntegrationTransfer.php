@@ -7,6 +7,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class IntegrationTransfer extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(function (self $transfer) {
+            event(new \\App\\Events\\IntegrationTransferUpdated($transfer));
+        });
+    }
+
     protected $guarded = [];
 
     protected $casts = [
