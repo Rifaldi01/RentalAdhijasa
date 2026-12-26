@@ -47,7 +47,7 @@
                                     @foreach($catalog['accessories'] as $item)
                                         <option value="accessory:{{ $item['remote_item_id'] }}:{{ $item['integration_uuid'] }}"
                                             data-type="accessory" data-remote-id="{{ $item['remote_item_id'] }}"
-                                            data-uuid="{{ $item['integration_uuid'] }}" data-name="{{ $item['name'] }}"
+                                            data-uuid="" data-name="{{ $item['name'] }}"
                                             data-serial="" data-stock="{{ $item['quantity'] }}">
                                             {{ $item['name'] }} — stok tersedia: {{ $item['quantity'] }}
                                         </option>
@@ -55,7 +55,7 @@
                                 </optgroup>
                                 <optgroup label="Item (Serial Number)">
                                     @foreach($catalog['items'] as $item)
-                                        <option value="item:{{ $item['remote_item_id'] }}:{{ $item['integration_uuid'] }}"
+                                        <option value="item:{{ $item['remote_item_id'] }}:{{ $item['serial_number'] }}"
                                             data-type="item" data-remote-id="{{ $item['remote_item_id'] }}"
                                             data-uuid="{{ $item['integration_uuid'] }}" data-name="{{ $item['name'] }}"
                                             data-serial="{{ $item['serial_number'] }}" data-stock="1">
