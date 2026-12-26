@@ -48,16 +48,16 @@ class IntegrationTransferController extends Controller
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.item_type' => ['required', Rule::in(['accessory', 'item'])],
             'lines.*.remote_item_id' => ['required', 'integer', 'min:1'],
-            'lines.*.integration_uuid' => ['nullable', 'uuid'],
+            'lines.*.integration_uuid' => ['required', 'uuid'],
             'lines.*.name' => ['required', 'string', 'max:255'],
             'lines.*.serial_number' => ['nullable', 'string', 'max:100'],
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
         foreach ($validated['lines'] as $line) {
-            if ($line['item_type'] === 'item' && empty($line['serial_number'])) {
+            if ($line['item_type'] === 'item' && (empty($line['serial_number']) || (int) $line['quantity'] !== 1)) {
                 return back()->withInput()->withErrors([
-                    'lines' => 'Setiap Item wajib memiliki nomor seri.',
+                    'lines' => 'Setiap Item wajib memiliki nomor seri dan diajukan satu unit per nomor seri.',
                 ]);
             }
         }
@@ -78,7 +78,7 @@ class IntegrationTransferController extends Controller
                 $transfer->lines()->create([
                     'item_type' => $line['item_type'],
                     'remote_item_id' => $line['remote_item_id'],
-                    'integration_uuid' => $line['integration_uuid'] ?: (string) Str::uuid(),
+                    'integration_uuid' => $line['integration_uuid'],
                     'name' => $line['name'],
                     'serial_number' => $line['serial_number'] ?? null,
                     'quantity' => $line['quantity'],
@@ -131,7 +131,7 @@ class IntegrationTransferController extends Controller
         }
 
         return redirect()->route('employe.integration.outgoing')
-            ->with('warning', 'Permintaan disimpan, tetapi belum terkirim. Periksa konfigurasi URL dan token integrasi PenjualanApp.');
+            ->with('warning', 'Permintaan disimpan, tetapi belum terkirim. Periksa konfigurasi URL dan shared secret integrasi PenjualanApp.');
     }
 
     public function approve(IntegrationTransfer $transfer)
