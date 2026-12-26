@@ -1,4 +1,4 @@
-name: PHP Syntax Check
+name: Rental Integration Validation
 
 on:
   pull_request:
@@ -7,7 +7,7 @@ on:
     branches: [feature/two-way-stock-integration]
 
 jobs:
-  php-lint:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -16,6 +16,15 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-      - name: Check PHP syntax
+          extensions: mbstring, bcmath, pdo_sqlite, gd, intl
+          coverage: none
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Prepare test environment
         run: |
-          find app routes config database/migrations -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          printf "APP_NAME=RentalAdhijasa\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\nDB_CONNECTION=sqlite\nDB_DATABASE=:memory:\n" > .env
+          php artisan key:generate --force
+      - name: Run automated tests
+        run: php artisan test
+      - name: Check PHP syntax
+        run: find app routes config database/migrations tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
