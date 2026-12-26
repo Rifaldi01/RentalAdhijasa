@@ -18,7 +18,9 @@
 	<!-- Bootstrap CSS -->
 	<link href="{{URL::to('assets/css/bootstrap.min.css')}}" rel="stylesheet">
 	<link href="{{URL::to('assets/css/bootstrap-extended.css')}}" rel="stylesheet">
-	<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&amp;display=swap" rel="stylesheet">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 	<link href="{{URL::to('assets/css/app.css')}}" rel="stylesheet">
 	<link href="{{URL::to('assets/css/icons.css')}}" rel="stylesheet">
 	<!-- Theme Style CSS -->
@@ -27,6 +29,8 @@
 	<link rel="stylesheet" href="{{URL::to('assets/css/header-colors.css')}}"/>
     <link rel="stylesheet" href="{{URL::to('assets/css/select2.min.css')}}" />
     <link rel="stylesheet" href="{{URL::to('assets/css/select2-bootstrap-5-theme.min.css')}}" />
+    <!-- Adhijasa professional theme: keep this stylesheet last so it overrides legacy theme colors. -->
+    <link rel="stylesheet" href="{{ asset('assets/css/adhijasa-theme.css') }}?v=1" />
 	<title>Rental App</title>
 </head>
 @stack('head')
