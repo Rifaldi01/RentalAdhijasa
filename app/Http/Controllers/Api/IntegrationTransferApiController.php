@@ -158,12 +158,14 @@ class IntegrationTransferApiController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($transfer->status === $data['status']) {
+                return $transfer;
+            }
+
             $outgoingTransitions = [
                 'pending' => ['approved', 'rejected', 'cancelled'],
-                'approved' => ['preparing', 'shipped', 'cancelled'],
+                'approved' => ['preparing', 'cancelled'],
                 'preparing' => ['shipped', 'cancelled'],
-                'shipped' => ['received'],
-                'received' => ['returned'],
             ];
             $incomingTransitions = [
                 'shipped' => ['received'],
