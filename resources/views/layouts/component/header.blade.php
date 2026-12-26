@@ -1,7 +1,7 @@
 @php
     $integrationNotifications = collect();
     if (Auth::check() && Auth::user()->hasRole('employe')) {
-        $integrationNotifications = \\App\\Models\\IntegrationTransfer::incoming()
+        $integrationNotifications = \App\Models\IntegrationTransfer::incoming()
             ->with('lines')
             ->where('status', 'pending')
             ->latest()
