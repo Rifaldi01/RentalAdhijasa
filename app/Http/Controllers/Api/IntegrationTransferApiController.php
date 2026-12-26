@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\IntegrationAccessoryMapping;
 use App\Models\IntegrationItemMapping;
 use App\Models\IntegrationTransfer;
+use App\Models\Accessories;
+use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -30,6 +32,7 @@ class IntegrationTransferApiController extends Controller
         ]);
 
         $mappedLines = [];
+        $itemSerials = [];
         foreach ($data['lines'] as $index => $line) {
             if ($line['item_type'] === 'item') {
                 if (empty($line['serial_number']) || (int) $line['quantity'] !== 1) {
@@ -39,6 +42,11 @@ class IntegrationTransferApiController extends Controller
                     ], 422);
                 }
 
+                if (in_array($line['serial_number'], $itemSerials, true)) {
+                    return response()->json(['message' => 'Nomor seri Item tidak boleh duplikat.', 'line' => $index], 422);
+                }
+                $itemSerials[] = $line['serial_number'];
+
                 $mapping = IntegrationItemMapping::query()
                     ->where('integration_uuid', $line['integration_uuid'])
                     ->where('remote_system', $data['requester_system'])
@@ -46,9 +54,10 @@ class IntegrationTransferApiController extends Controller
                     ->where('serial_number', $line['serial_number'])
                     ->first();
 
-                if (!$mapping) {
+                $item = $mapping ? Item::whereKey($mapping->item_id)->where('no_seri', $line['serial_number'])->first() : null;
+                if (!$mapping || !$item || $item->is_external || (int) $item->status !== 0) {
                     return response()->json([
-                        'message' => 'Mapping Item tidak ditemukan atau nomor seri tidak cocok.',
+                        'message' => 'Mapping Item tidak ditemukan, nomor seri tidak cocok, atau Item sedang tidak tersedia.',
                         'line' => $index,
                     ], 422);
                 }
@@ -170,6 +179,20 @@ class IntegrationTransferApiController extends Controller
                 422,
                 'Invalid transfer status transition.'
             );
+
+            if ($transfer->direction === 'incoming' && $data['status'] === 'returned') {
+                abort_if($transfer->stock_returned_at, 409, 'Stok retur sudah pernah diproses.');
+
+                foreach ($transfer->lines as $line) {
+                    if ($line->item_type === 'accessory') {
+                        $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
+                        $accessory->increment('stok', (int) $line->quantity);
+                    } else {
+                        Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail()->update(['is_external' => false]);
+                    }
+                }
+                $transfer->stock_returned_at = now();
+            }
 
             $updates = ['status' => $data['status']];
             if ($data['status'] === 'approved') $updates['approved_at'] = now();
