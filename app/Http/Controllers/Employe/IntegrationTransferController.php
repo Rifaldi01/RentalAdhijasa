@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Http\Controllers\Employe;
+namespace App\\Http\\Controllers\\Employe;
 
-use App\Http\Controllers\Controller;
-use App\Models\IntegrationTransfer;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\IntegrationTransfer;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Http;
+use Illuminate\\Support\\Str;
+use Illuminate\\Validation\\Rule;
 
 class IntegrationTransferController extends Controller
 {
@@ -122,7 +122,7 @@ class IntegrationTransferController extends Controller
                 $transfer->update([
                     'metadata' => ['sync_error' => 'HTTP ' . $response->status()],
                 ]);
-            } catch (\Throwable $exception) {
+            } catch (\\Throwable $exception) {
                 report($exception);
                 $transfer->update([
                     'metadata' => ['sync_error' => 'PenjualanApp tidak dapat dihubungi.'],
@@ -153,7 +153,7 @@ class IntegrationTransferController extends Controller
     public function reject(Request $request, IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'incoming', 404);
-        abort_unless(in_array($transfer->status, ['pending', 'approved']), 422);
+        abort_unless($transfer->status === 'pending', 422);
 
         $request->validate(['reason' => ['required', 'string', 'max:1000']]);
         $transfer->update([
@@ -180,7 +180,7 @@ class IntegrationTransferController extends Controller
     public function ship(IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'incoming', 404);
-        abort_unless($transfer->status === 'approved', 422);
+        abort_unless($transfer->status === 'preparing', 422);
 
         $transfer->update(['status' => 'shipped', 'shipped_at' => now()]);
 
@@ -244,7 +244,7 @@ class IntegrationTransferController extends Controller
                     'status_sync_error' => 'HTTP ' . $response->status(),
                 ])]);
             }
-        } catch (\Throwable $exception) {
+        } catch (\\Throwable $exception) {
             report($exception);
             $transfer->update(['metadata' => array_merge($transfer->metadata ?? [], [
                 'status_sync_error' => 'Status belum tersinkron ke PenjualanApp.',
