@@ -74,18 +74,25 @@ class IntegrationTransferApiController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $transfer = IntegrationTransfer::where('transfer_uuid', $uuid)
-            ->where('direction', 'outgoing')->firstOrFail();
+        $transfer = IntegrationTransfer::where('transfer_uuid', $uuid)->firstOrFail();
 
-        $allowed = [
+        $outgoingTransitions = [
             'pending' => ['approved', 'rejected', 'cancelled'],
             'approved' => ['preparing', 'shipped', 'cancelled'],
             'preparing' => ['shipped', 'cancelled'],
             'shipped' => ['received', 'returned'],
             'received' => ['returned'],
         ];
+        $incomingTransitions = [
+            'shipped' => ['received'],
+            'received' => ['returned'],
+        ];
 
-        abort_unless(in_array($data['status'], $allowed[$transfer->status] ?? [], true), 422, 'Invalid transfer status transition.');
+        $transitions = $transfer->direction === 'outgoing'
+            ? $outgoingTransitions
+            : $incomingTransitions;
+
+        abort_unless(in_array($data['status'], $transitions[$transfer->status] ?? [], true), 422, 'Invalid transfer status transition.');
 
         $updates = ['status' => $data['status']];
         if ($data['status'] === 'approved') $updates['approved_at'] = now();
