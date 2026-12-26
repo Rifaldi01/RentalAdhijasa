@@ -310,23 +310,23 @@ html.color-sidebar .sidebar-wrapper .metismenu a:focus {
 /* Keep the complete Adhijasa logo readable on the dark sidebar. */
 .sidebar-header .logo-icon {
     display: block;
-    width: 76px !important;
-    height: 76px;
+    width: 48px !important;
+    height: 48px;
     max-width: 100%;
-    padding: 5px;
+    padding: 3px;
     box-sizing: border-box;
     object-fit: contain;
     background: #fff;
     border: 1px solid rgba(255,255,255,.72);
-    border-radius: 10px;
+    border-radius: 8px;
     flex: 0 0 auto;
 }
 
 @media screen and (min-width: 1025px) {
     .wrapper.toggled:not(.sidebar-hovered) .sidebar-wrapper .sidebar-header .logo-icon {
-        width: 46px !important;
-        height: 46px;
-        padding: 3px;
+        width: 40px !important;
+        height: 40px;
+        padding: 2px;
         border-radius: 8px;
     }
 }
