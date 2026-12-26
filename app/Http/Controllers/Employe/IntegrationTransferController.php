@@ -63,7 +63,7 @@ class IntegrationTransferController extends Controller
                 } else {
                     $catalogError = 'Katalog PenjualanApp tidak dapat dimuat (HTTP '.$response->status().').';
                 }
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 report($exception);
                 $catalogError = 'PenjualanApp tidak dapat dihubungi. Pastikan server dan URL integrasi aktif.';
             }
