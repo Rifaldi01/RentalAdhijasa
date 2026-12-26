@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Employe;
 
 use App\Http\Controllers\Controller;
+use App\Models\Accessories;
+use App\Models\IntegrationAccessoryMapping;
+use App\Models\IntegrationItemMapping;
 use App\Models\IntegrationTransfer;
+use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -15,14 +19,12 @@ class IntegrationTransferController extends Controller
     public function outgoing()
     {
         $transfers = IntegrationTransfer::outgoing()->with('lines')->latest()->paginate(15);
-
         return view('employe.integration.outgoing', compact('transfers'));
     }
 
     public function incoming()
     {
         $transfers = IntegrationTransfer::incoming()->with('lines')->latest()->paginate(15);
-
         return view('employe.integration.incoming', compact('transfers'));
     }
 
@@ -31,7 +33,6 @@ class IntegrationTransferController extends Controller
         $transfers = IntegrationTransfer::with('lines')
             ->whereIn('status', ['received', 'returned', 'rejected', 'cancelled'])
             ->latest()->paginate(20);
-
         return view('employe.integration.history', compact('transfers'));
     }
 
@@ -45,24 +46,63 @@ class IntegrationTransferController extends Controller
         $validated = $request->validate([
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'lines' => ['required', 'array', 'min:1'],
+            'lines' => ['required', 'array', 'min:1', 'max:100'],
             'lines.*.item_type' => ['required', Rule::in(['accessory', 'item'])],
             'lines.*.remote_item_id' => ['required', 'integer', 'min:1'],
             'lines.*.integration_uuid' => ['required', 'uuid'],
             'lines.*.name' => ['required', 'string', 'max:255'],
-            'lines.*.serial_number' => ['nullable', 'string', 'max:100'],
+            'lines.*.serial_number' => ['nullable', 'string', 'max:120'],
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
-        foreach ($validated['lines'] as $line) {
-            if ($line['item_type'] === 'item' && (empty($line['serial_number']) || (int) $line['quantity'] !== 1)) {
-                return back()->withInput()->withErrors([
-                    'lines' => 'Setiap Item wajib memiliki nomor seri dan diajukan satu unit per nomor seri.',
-                ]);
+        $mappedLines = [];
+        $itemSerials = [];
+        foreach ($validated['lines'] as $index => $line) {
+            if ($line['item_type'] === 'item') {
+                if (empty($line['serial_number']) || (int) $line['quantity'] !== 1) {
+                    return back()->withInput()->withErrors([
+                        'lines' => 'Setiap Item wajib memiliki nomor seri dan diajukan satu unit per nomor seri.',
+                    ]);
+                }
+                if (in_array($line['serial_number'], $itemSerials, true)) {
+                    return back()->withInput()->withErrors(['lines' => 'Nomor seri Item tidak boleh duplikat.']);
+                }
+                $itemSerials[] = $line['serial_number'];
+
+                $mapping = IntegrationItemMapping::where('integration_uuid', $line['integration_uuid'])
+                    ->where('remote_system', 'penjualan')
+                    ->where('remote_item_id', $line['remote_item_id'])
+                    ->where('serial_number', $line['serial_number'])
+                    ->first();
+
+                $item = $mapping ? Item::whereKey($mapping->item_id)->where('no_seri', $line['serial_number'])->first() : null;
+                if (!$mapping || !$item) {
+                    return back()->withInput()->withErrors([
+                        'lines' => 'Mapping Item tidak ditemukan atau nomor seri tidak cocok pada baris '.($index + 1).'.',
+                    ]);
+                }
+
+                $line['item_id'] = $mapping->item_id;
+                $line['accessories_id'] = null;
+            } else {
+                $mapping = IntegrationAccessoryMapping::where('integration_uuid', $line['integration_uuid'])
+                    ->where('remote_system', 'penjualan')
+                    ->where('remote_accessories_id', $line['remote_item_id'])
+                    ->first();
+
+                if (!$mapping || !Accessories::whereKey($mapping->accessories_id)->exists()) {
+                    return back()->withInput()->withErrors([
+                        'lines' => 'Mapping Accessories tidak ditemukan pada baris '.($index + 1).'.',
+                    ]);
+                }
+
+                $line['accessories_id'] = $mapping->accessories_id;
+                $line['item_id'] = null;
             }
+            $mappedLines[] = $line;
         }
 
-        $transfer = DB::transaction(function () use ($validated) {
+        $transfer = DB::transaction(function () use ($validated, $mappedLines) {
             $transfer = IntegrationTransfer::create([
                 'transfer_uuid' => (string) Str::uuid(),
                 'direction' => 'outgoing',
@@ -74,10 +114,12 @@ class IntegrationTransferController extends Controller
                 'requested_by' => auth()->id(),
             ]);
 
-            foreach ($validated['lines'] as $line) {
+            foreach ($mappedLines as $line) {
                 $transfer->lines()->create([
                     'item_type' => $line['item_type'],
                     'remote_item_id' => $line['remote_item_id'],
+                    'accessories_id' => $line['accessories_id'],
+                    'item_id' => $line['item_id'],
                     'integration_uuid' => $line['integration_uuid'],
                     'name' => $line['name'],
                     'serial_number' => $line['serial_number'] ?? null,
@@ -91,135 +133,193 @@ class IntegrationTransferController extends Controller
         $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
         $secret = (string) config('services.stock_integration.shared_secret');
 
-        if ($baseUrl && $secret) {
-            try {
-                $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])->timeout(15)
-                    ->post($baseUrl . '/api/integration/v1/transfers', [
-                        'transfer_uuid' => $transfer->transfer_uuid,
-                        'requester_system' => 'rental',
-                        'provider_system' => 'penjualan',
-                        'reference' => $transfer->reference,
-                        'notes' => $transfer->notes,
-                        'lines' => $transfer->lines->map(fn ($line) => [
-                            'item_type' => $line->item_type,
-                            'remote_item_id' => $line->remote_item_id,
-                            'integration_uuid' => $line->integration_uuid,
-                            'name' => $line->name,
-                            'serial_number' => $line->serial_number,
-                            'quantity' => $line->quantity,
-                        ])->values()->all(),
-                    ]);
-
-                if ($response->successful()) {
-                    $transfer->update([
-                        'status' => 'pending',
-                        'metadata' => ['last_sync' => now()->toISOString()],
-                    ]);
-                    return redirect()->route('employe.integration.outgoing')
-                        ->with('success', 'Permintaan berhasil dikirim ke PenjualanApp.');
-                }
-
-                $transfer->update([
-                    'metadata' => ['sync_error' => 'HTTP ' . $response->status()],
-                ]);
-            } catch (\Throwable $exception) {
-                report($exception);
-                $transfer->update([
-                    'metadata' => ['sync_error' => 'PenjualanApp tidak dapat dihubungi.'],
-                ]);
-            }
+        if ($baseUrl === '' || $secret === '') {
+            $this->mergeMetadata($transfer, ['sync_error' => 'URL PenjualanApp atau shared secret belum dikonfigurasi.']);
+            return redirect()->route('employe.integration.outgoing')
+                ->with('warning', 'Permintaan tersimpan, tetapi belum terkirim. Periksa konfigurasi integrasi.');
         }
 
-        return redirect()->route('employe.integration.outgoing')
-            ->with('warning', 'Permintaan disimpan, tetapi belum terkirim. Periksa konfigurasi URL dan shared secret integrasi PenjualanApp.');
+        try {
+            $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])->timeout(20)
+                ->post($baseUrl.'/api/integration/v1/transfers', [
+                    'transfer_uuid' => $transfer->transfer_uuid,
+                    'requester_system' => 'rental',
+                    'provider_system' => 'penjualan',
+                    'reference' => $transfer->reference,
+                    'notes' => $transfer->notes,
+                    'lines' => $transfer->lines->map(fn ($line) => [
+                        'item_type' => $line->item_type,
+                        'remote_item_id' => $line->remote_item_id,
+                        'integration_uuid' => $line->integration_uuid,
+                        'name' => $line->name,
+                        'serial_number' => $line->serial_number,
+                        'quantity' => $line->quantity,
+                    ])->values()->all(),
+                ]);
+
+            if (!$response->successful()) {
+                $this->mergeMetadata($transfer, ['sync_error' => 'HTTP '.$response->status().': '.substr($response->body(), 0, 500)]);
+                return redirect()->route('employe.integration.outgoing')
+                    ->with('warning', 'Permintaan tersimpan, tetapi PenjualanApp menolak atau belum dapat menerima permintaan.');
+            }
+
+            $this->mergeMetadata($transfer, ['last_sync' => now()->toISOString(), 'sync_error' => null]);
+            $transfer->update(['status' => 'pending']);
+            return redirect()->route('employe.integration.outgoing')
+                ->with('success', 'Permintaan berhasil dikirim ke PenjualanApp.');
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->mergeMetadata($transfer, ['sync_error' => 'PenjualanApp tidak dapat dihubungi.']);
+            return redirect()->route('employe.integration.outgoing')
+                ->with('warning', 'Permintaan tersimpan, tetapi koneksi ke PenjualanApp gagal.');
+        }
     }
 
     public function approve(IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'incoming', 404);
-        abort_unless($transfer->status === 'pending', 422);
+        DB::transaction(function () use ($transfer) {
+            $locked = IntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'pending', 409, 'Permintaan sudah diproses.');
+            $locked->update([
+                'status' => 'approved',
+                'approved_by' => auth()->id(),
+                'approved_at' => now(),
+            ]);
+        }, 3);
 
-        $transfer->update([
-            'status' => 'approved',
-            'approved_by' => auth()->id(),
-            'approved_at' => now(),
-        ]);
-
-        $this->syncProviderStatus($transfer, 'approved');
-
+        $this->syncProviderStatus($transfer->fresh(), 'approved');
         return back()->with('success', 'Permintaan disetujui. Lanjutkan persiapan barang.');
     }
 
     public function reject(Request $request, IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'incoming', 404);
-        abort_unless($transfer->status === 'pending', 422);
-
         $request->validate(['reason' => ['required', 'string', 'max:1000']]);
-        $transfer->update([
-            'status' => 'rejected',
-            'metadata' => array_merge($transfer->metadata ?? [], ['rejection_reason' => $request->reason]),
-        ]);
 
-        $this->syncProviderStatus($transfer, 'rejected');
+        DB::transaction(function () use ($transfer, $request) {
+            $locked = IntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'pending', 409, 'Permintaan sudah diproses.');
+            $metadata = $locked->metadata ?? [];
+            $metadata['rejection_reason'] = $request->reason;
+            $locked->update(['status' => 'rejected', 'metadata' => $metadata]);
+        }, 3);
 
+        $this->syncProviderStatus($transfer->fresh(), 'rejected');
         return back()->with('success', 'Permintaan ditolak.');
     }
 
     public function prepare(IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'incoming', 404);
-        abort_unless($transfer->status === 'approved', 422);
+        DB::transaction(function () use ($transfer) {
+            $locked = IntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'approved', 409, 'Status permintaan tidak valid.');
+            $locked->update(['status' => 'preparing']);
+        }, 3);
 
-        $transfer->update(['status' => 'preparing']);
-        $this->syncProviderStatus($transfer, 'preparing');
-
+        $this->syncProviderStatus($transfer->fresh(), 'preparing');
         return back()->with('success', 'Persiapan barang dicatat.');
     }
 
     public function ship(IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'incoming', 404);
-        abort_unless($transfer->status === 'preparing', 422);
 
-        $transfer->update(['status' => 'shipped', 'shipped_at' => now()]);
+        DB::transaction(function () use ($transfer) {
+            $locked = IntegrationTransfer::with('lines')->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'preparing', 409, 'Transfer belum siap dikirim.');
+            abort_if($locked->stock_moved_at, 409, 'Stok transfer sudah pernah diproses.');
 
-        $this->syncProviderStatus($transfer, 'shipped');
+            foreach ($locked->lines as $line) {
+                if ($line->item_type === 'accessory') {
+                    $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
+                    if ((int) $accessory->stok < (int) $line->quantity) {
+                        throw new \RuntimeException('Stok '.$accessory->name.' tidak mencukupi.');
+                    }
+                    $accessory->decrement('stok', (int) $line->quantity);
+                } else {
+                    $item = Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail();
+                    if ($item->is_external || (int) $item->status !== 0) {
+                        throw new \RuntimeException('Item '.$line->serial_number.' sedang tidak tersedia.');
+                    }
+                    $item->update(['is_external' => true]);
+                }
+            }
 
-        return back()->with('success', 'Pengiriman dicatat. Pihak peminta harus mengonfirmasi penerimaan.');
+            $locked->update([
+                'status' => 'shipped',
+                'shipped_at' => now(),
+                'stock_moved_at' => now(),
+            ]);
+        }, 3);
+
+        $this->syncProviderStatus($transfer->fresh(), 'shipped');
+        return back()->with('success', 'Barang berhasil dikirim dan stok RentalAdhijasa diperbarui.');
     }
 
     public function receive(IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'outgoing', 404);
-        abort_unless($transfer->status === 'shipped', 422);
 
-        // Stock is deliberately not mutated here until remote/local item mappings
-        // have been verified. The receiving endpoint records the handover only.
-        $transfer->update([
-            'status' => 'received',
-            'received_by' => auth()->id(),
-            'received_at' => now(),
-        ]);
+        DB::transaction(function () use ($transfer) {
+            $locked = IntegrationTransfer::with('lines')->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'shipped', 409, 'Barang belum dikirim PenjualanApp.');
+            abort_if($locked->stock_moved_at, 409, 'Penerimaan stok sudah pernah diproses.');
 
-        $this->syncProviderStatus($transfer, 'received');
+            foreach ($locked->lines as $line) {
+                if ($line->item_type === 'accessory') {
+                    $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
+                    $accessory->increment('stok', (int) $line->quantity);
+                } else {
+                    $item = Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail();
+                    $item->update(['is_external' => false]);
+                }
+            }
 
-        return back()->with('success', 'Penerimaan dicatat. Cocokkan mapping dan stok sebelum barang digunakan.');
+            $locked->update([
+                'status' => 'received',
+                'received_by' => auth()->id(),
+                'received_at' => now(),
+                'stock_moved_at' => now(),
+            ]);
+        }, 3);
+
+        $this->syncProviderStatus($transfer->fresh(), 'received');
+        return back()->with('success', 'Penerimaan dikonfirmasi dan stok RentalAdhijasa diperbarui.');
     }
 
     public function returnTransfer(IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'outgoing', 404);
-        abort_unless($transfer->status === 'received', 422);
 
-        $transfer->update([
-            'status' => 'returned',
-            'returned_at' => now(),
-        ]);
+        DB::transaction(function () use ($transfer) {
+            $locked = IntegrationTransfer::with('lines')->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'received', 409, 'Transfer belum diterima.');
+            abort_if($locked->stock_returned_at, 409, 'Retur stok sudah pernah diproses.');
 
-        $this->syncProviderStatus($transfer, 'returned');
+            foreach ($locked->lines as $line) {
+                if ($line->item_type === 'accessory') {
+                    $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
+                    if ((int) $accessory->stok < (int) $line->quantity) {
+                        throw new \RuntimeException('Stok '.$accessory->name.' tidak cukup untuk retur.');
+                    }
+                    $accessory->decrement('stok', (int) $line->quantity);
+                } else {
+                    $item = Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail();
+                    $item->update(['is_external' => true]);
+                }
+            }
 
-        return back()->with('success', 'Retur dicatat. Sinkronisasi status ke PenjualanApp dilakukan jika endpoint dan koneksi tersedia.');
+            $locked->update([
+                'status' => 'returned',
+                'returned_at' => now(),
+                'stock_returned_at' => now(),
+            ]);
+        }, 3);
+
+        $this->syncProviderStatus($transfer->fresh(), 'returned');
+        return back()->with('success', 'Retur ke PenjualanApp dicatat dan stok RentalAdhijasa diperbarui.');
     }
 
     private function syncProviderStatus(IntegrationTransfer $transfer, string $status): void
@@ -227,28 +327,32 @@ class IntegrationTransferController extends Controller
         $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
         $secret = (string) config('services.stock_integration.shared_secret');
 
-        if (!$baseUrl || !$secret) {
+        if ($baseUrl === '' || $secret === '') {
+            $this->mergeMetadata($transfer, ['status_sync_error' => 'URL PenjualanApp atau shared secret belum dikonfigurasi.']);
             return;
         }
 
         try {
             $response = Http::acceptJson()
                 ->withHeaders(['X-Integration-Key' => $secret])
-                ->timeout(15)
-                ->patch($baseUrl . '/api/integration/v1/transfers/' . $transfer->transfer_uuid . '/status', [
+                ->timeout(20)
+                ->patch($baseUrl.'/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', [
                     'status' => $status,
                 ]);
 
             if (!$response->successful()) {
-                $transfer->update(['metadata' => array_merge($transfer->metadata ?? [], [
-                    'status_sync_error' => 'HTTP ' . $response->status(),
-                ])]);
+                $this->mergeMetadata($transfer, ['status_sync_error' => 'HTTP '.$response->status().': '.substr($response->body(), 0, 500)]);
+            } else {
+                $this->mergeMetadata($transfer, ['status_sync_error' => null, 'last_status_sync' => now()->toISOString()]);
             }
         } catch (\Throwable $exception) {
             report($exception);
-            $transfer->update(['metadata' => array_merge($transfer->metadata ?? [], [
-                'status_sync_error' => 'Status belum tersinkron ke PenjualanApp.',
-            ])]);
+            $this->mergeMetadata($transfer, ['status_sync_error' => 'Status belum tersinkron ke PenjualanApp.']);
         }
+    }
+
+    private function mergeMetadata(IntegrationTransfer $transfer, array $values): void
+    {
+        $transfer->update(['metadata' => array_merge($transfer->metadata ?? [], $values)]);
     }
 }
