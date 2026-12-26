@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\IntegrationTransfer;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class IntegrationTransferStockTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function employe(): User
+    {
+        $user = User::create([
+            'name' => 'Employe Test',
+            'email' => 'employe-test@example.test',
+            'password' => Hash::make('secret'),
+            'phone' => '081234567890',
+        ]);
+
+        $role = Role::firstOrCreate(['name' => 'employe', 'guard_name' => 'web']);
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    private function stock(int $accessoryQuantity = 10, bool $external = false): array
+    {
+        $accessoryId = DB::table('accessories')->insertGetId([
+            'name' => 'Accessory Test',
+            'stok' => $accessoryQuantity,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $serial = 'RENTAL-'.Str::upper(Str::random(8));
+        $itemId = DB::table('items')->insertGetId([
+            'cat_id' => 1,
+            'name' => 'Item Test',
+            'no_seri' => $serial,
+            'image' => null,
+            'status' => 0,
+            'is_external' => $external,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [$accessoryId, $itemId, $serial];
+    }
+
+    private function transfer(string $direction, string $status, array $stock): IntegrationTransfer
+    {
+        [$accessoryId, $itemId, $serial] = $stock;
+        $transfer = IntegrationTransfer::create([
+            'transfer_uuid' => (string) Str::uuid(),
+            'direction' => $direction,
+            'requester_system' => $direction === 'incoming' ? 'penjualan' : 'rental',
+            'provider_system' => $direction === 'incoming' ? 'rental' : 'penjualan',
+            'status' => $status,
+            'metadata' => [],
+        ]);
+
+        $transfer->lines()->createMany([
+            [
+                'item_type' => 'accessory',
+                'remote_item_id' => $accessoryId,
+                'accessories_id' => $accessoryId,
+                'integration_uuid' => (string) Str::uuid(),
+                'name' => 'Accessory Test',
+                'quantity' => 3,
+            ],
+            [
+                'item_type' => 'item',
+                'remote_item_id' => $itemId,
+                'item_id' => $itemId,
+                'integration_uuid' => (string) Str::uuid(),
+                'name' => 'Item Test',
+                'serial_number' => $serial,
+                'quantity' => 1,
+            ],
+        ]);
+
+        return $transfer->load('lines');
+    }
+
+    public function test_shipping_penjualan_request_decrements_rental_stock_and_holds_item(): void
+    {
+        $user = $this->employe();
+        $stock = $this->stock(10);
+        $transfer = $this->transfer('incoming', 'preparing', $stock);
+
+        config([
+            'services.stock_integration.shared_secret' => 'test-secret',
+            'services.stock_integration.penjualan_url' => 'https://penjualan.example.test',
+        ]);
+        Http::fake(['*' => Http::response(['status' => 'shipped'], 200)]);
+
+        $this->actingAs($user, 'web')
+            ->post('/employe/integrasi/'.$transfer->id.'/ship')
+            ->assertStatus(302);
+
+        $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 7]);
+        $this->assertDatabaseHas('items', ['id' => $stock[1], 'is_external' => 1]);
+        $this->assertDatabaseHas('integration_transfers', [
+            'id' => $transfer->id,
+            'status' => 'shipped',
+        ]);
+    }
+
+    public function test_penjualan_return_callback_restores_rental_stock_once(): void
+    {
+        $stock = $this->stock(7, true);
+        $transfer = $this->transfer('incoming', 'received', $stock);
+        config(['services.stock_integration.shared_secret' => 'test-secret']);
+
+        $payload = ['status' => 'returned'];
+        $this->withHeader('X-Integration-Key', 'test-secret')
+            ->patchJson('/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', $payload)
+            ->assertOk();
+
+        $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 10]);
+        $this->assertDatabaseHas('items', ['id' => $stock[1], 'is_external' => 0]);
+
+        $this->withHeader('X-Integration-Key', 'test-secret')
+            ->patchJson('/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', $payload)
+            ->assertOk();
+
+        $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 10]);
+    }
+
+    public function test_rental_receipt_and_return_moves_local_stock_both_ways(): void
+    {
+        $user = $this->employe();
+        $stock = $this->stock(0, true);
+        $transfer = $this->transfer('outgoing', 'shipped', $stock);
+
+        config([
+            'services.stock_integration.shared_secret' => 'test-secret',
+            'services.stock_integration.penjualan_url' => 'https://penjualan.example.test',
+        ]);
+        Http::fake(['*' => Http::response(['status' => 'ok'], 200)]);
+
+        $this->actingAs($user, 'web')
+            ->post('/employe/integrasi/'.$transfer->id.'/receive')
+            ->assertStatus(302);
+
+        $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 3]);
+        $this->assertDatabaseHas('items', ['id' => $stock[1], 'is_external' => 0]);
+
+        $this->actingAs($user, 'web')
+            ->post('/employe/integrasi/'.$transfer->id.'/return')
+            ->assertStatus(302);
+
+        $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 0]);
+        $this->assertDatabaseHas('items', ['id' => $stock[1], 'is_external' => 1]);
+        $this->assertDatabaseHas('integration_transfers', [
+            'id' => $transfer->id,
+            'status' => 'returned',
+        ]);
+    }
+}
