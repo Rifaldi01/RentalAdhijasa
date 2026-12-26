@@ -23,6 +23,11 @@ Route::group(['middleware' => ['auth:web'], 'prefix' => 'employe'], function () 
 });
 
 Route::group(['middleware' => ['auth:web', 'role:employe'], 'prefix' => 'employe'], function () {
+    Route::get('/integrasi/mapping', [IntegrationMappingController::class, 'index'])->name('employe.integration.mapping');
+    Route::post('/integrasi/mapping/accessory', [IntegrationMappingController::class, 'storeAccessory'])->name('employe.integration.mapping.accessory.store');
+    Route::post('/integrasi/mapping/item', [IntegrationMappingController::class, 'storeItem'])->name('employe.integration.mapping.item.store');
+    Route::delete('/integrasi/mapping/accessory/{mapping}', [IntegrationMappingController::class, 'destroyAccessory'])->name('employe.integration.mapping.accessory.destroy');
+    Route::delete('/integrasi/mapping/item/{mapping}', [IntegrationMappingController::class, 'destroyItem'])->name('employe.integration.mapping.item.destroy');
     Route::get('/integrasi/permintaan', [IntegrationTransferController::class, 'outgoing'])->name('employe.integration.outgoing');
     Route::get('/integrasi/permintaan/buat', [IntegrationTransferController::class, 'create'])->name('employe.integration.create');
     Route::post('/integrasi/permintaan', [IntegrationTransferController::class, 'store'])->name('employe.integration.store');
