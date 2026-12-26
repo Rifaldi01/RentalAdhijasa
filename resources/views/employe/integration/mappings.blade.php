@@ -15,12 +15,13 @@
                     @csrf
                     <div class="mb-3">
                         <label class="form-label">Accessories Rental</label>
-                        <select name="accessories_id" class="form-select" required>
-                            <option value="">Pilih Accessories</option>
+                        <select name="accessories_id" id="mapping-accessory-id" class="form-select" required>
+                            <option value="" data-id="">Pilih Accessories</option>
                             @foreach($accessories as $accessory)
-                                <option value="{{ $accessory->id }}" @selected(old('accessories_id') == $accessory->id)>{{ $accessory->name }} (ID: {{ $accessory->id }})</option>
+                                <option value="{{ $accessory->id }}" data-id="{{ $accessory->id }}" @selected(old('accessories_id') == $accessory->id)>{{ $accessory->name }} (ID: {{ $accessory->id }})</option>
                             @endforeach
                         </select>
+                        <small class="text-primary d-block mt-1">ID Accessories Rental terpilih: <strong id="selected-accessory-id">-</strong></small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">ID Accessories PenjualanApp</label>
@@ -66,12 +67,13 @@
                     @csrf
                     <div class="mb-3">
                         <label class="form-label">Item Rental</label>
-                        <select name="item_id" class="form-select" required>
-                            <option value="">Pilih Item</option>
+                        <select name="item_id" id="mapping-item-id" class="form-select" required>
+                            <option value="" data-id="">Pilih Item</option>
                             @foreach($items as $item)
-                                <option value="{{ $item->id }}" @selected(old('item_id') == $item->id)>{{ $item->name }} — {{ $item->no_seri }} (ID: {{ $item->id }})</option>
+                                <option value="{{ $item->id }}" data-id="{{ $item->id }}" @selected(old('item_id') == $item->id)>{{ $item->name }} — {{ $item->no_seri }} (ID: {{ $item->id }})</option>
                             @endforeach
                         </select>
+                        <small class="text-primary d-block mt-1">ID Item Rental terpilih: <strong id="selected-item-id">-</strong></small>
                         <small class="text-muted">Nomor seri diambil otomatis dari data Item Rental.</small>
                     </div>
                     <div class="mb-3">
@@ -111,4 +113,19 @@
         </div>
     </div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    [
+        ['mapping-accessory-id', 'selected-accessory-id'],
+        ['mapping-item-id', 'selected-item-id']
+    ].forEach(function ([selectId, outputId]) {
+        const select = document.getElementById(selectId);
+        const output = document.getElementById(outputId);
+        if (!select || !output) return;
+        const updateId = () => output.textContent = select.value || '-';
+        select.addEventListener('change', updateId);
+        updateId();
+    });
+});
+</script>
 @endsection
