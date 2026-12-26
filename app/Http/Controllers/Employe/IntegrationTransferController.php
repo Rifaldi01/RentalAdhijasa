@@ -40,7 +40,7 @@ class IntegrationTransferController extends Controller
     {
         $catalog = ['accessories' => [], 'items' => [], 'divisions' => []];
         $catalogError = null;
-        $selectedDivisionId = (string) $request->query('division_id', '');
+        $selectedDivisionId = (string) old('division_id', $request->query('division_id', ''));
         $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
         $secret = (string) config('services.stock_integration.shared_secret');
 
