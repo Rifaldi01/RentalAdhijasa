@@ -3,7 +3,7 @@
 @section('content')
 <div class="mb-3">
     <h4 class="mb-1">Buat Permintaan ke PenjualanApp</h4>
-    <p class="text-muted mb-0">Pilih barang dari katalog PenjualanApp. Data ID, UUID, nama, dan nomor seri akan diisi otomatis dari mapping.</p>
+    <p class="text-muted mb-0">Pilih barang dari katalog PenjualanApp. Item diambil langsung dari katalog PenjualanApp berdasarkan nomor seri; Accessories tetap menggunakan mapping.</p>
 </div>
 
 @if($catalogError)
