@@ -22,7 +22,7 @@
                     @endif
                     @if($transfer->status === 'shipped')
                     <form method="POST" action="{{ route('employe.integration.receive', $transfer) }}">@csrf<button class="btn btn-sm btn-success" onclick="return confirm('Konfirmasi barang sudah diterima?')">Konfirmasi Terima</button></form>
-                    @elseif($transfer->status === 'received')
+                    @elseif($transfer->status === 'received' && !data_get($transfer->metadata, 'status_sync_error'))
                     <form method="POST" action="{{ route('employe.integration.return', $transfer) }}">@csrf<button class="btn btn-sm btn-outline-warning" onclick="return confirm('Catat bahwa barang dikembalikan ke PenjualanApp?')">Ajukan Retur</button></form>
                     @else <span class="text-muted">-</span> @endif
                 </td>
