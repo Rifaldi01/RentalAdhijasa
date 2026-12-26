@@ -15,6 +15,42 @@ use Illuminate\Validation\Rule;
 
 class IntegrationTransferApiController extends Controller
 {
+    public function catalog()
+    {
+        $accessories = IntegrationAccessoryMapping::with('accessory')
+            ->where('remote_system', 'penjualan')
+            ->get()
+            ->filter(fn ($mapping) => $mapping->accessory && (int) $mapping->accessory->stok > 0)
+            ->map(fn ($mapping) => [
+                'item_type' => 'accessory',
+                'remote_item_id' => (int) $mapping->accessories_id,
+                'integration_uuid' => $mapping->integration_uuid,
+                'name' => $mapping->accessory->name,
+                'quantity' => (int) $mapping->accessory->stok,
+            ])->values();
+
+        $items = Item::query()
+            ->where('is_external', false)
+            ->where('status', 0)
+            ->whereNotNull('no_seri')
+            ->get()
+            ->filter(fn ($item) => trim((string) $item->no_seri) !== '')
+            ->map(fn ($item) => [
+                'item_type' => 'item',
+                'remote_item_id' => (int) $item->id,
+                'name' => $item->name,
+                'serial_number' => $item->no_seri,
+                'quantity' => 1,
+            ])->values();
+
+        return response()->json([
+            'system' => 'rental',
+            'generated_at' => now()->toISOString(),
+            'accessories' => $accessories,
+            'items' => $items,
+        ]);
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([
