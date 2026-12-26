@@ -107,7 +107,7 @@ class IntegrationMappingController extends Controller
             }
 
             return null;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             return 'PenjualanApp tidak dapat dihubungi. Mapping tidak disimpan di Rental.';
         }
