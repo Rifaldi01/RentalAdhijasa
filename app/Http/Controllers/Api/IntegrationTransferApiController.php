@@ -9,6 +9,7 @@ use App\Models\IntegrationTransfer;
 use App\Models\Accessories;
 use App\Models\Item;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
