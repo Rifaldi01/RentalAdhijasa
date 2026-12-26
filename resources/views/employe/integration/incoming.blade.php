@@ -12,6 +12,9 @@
 <td><span class="badge bg-warning">{{ strtoupper(str_replace('_', ' ', $transfer->status)) }}</span></td>
 <td>{{ $transfer->created_at->format('d/m/Y H:i') }}</td>
 <td class="text-nowrap">
+                    @if(data_get($transfer->metadata, 'sync_error') || data_get($transfer->metadata, 'status_sync_error'))
+                    <form method="POST" action="{{ route('employe.integration.retry-sync', $transfer) }}">@csrf<button class="btn btn-sm btn-outline-primary">Sinkronkan Ulang</button></form>
+                    @endif
 @if($transfer->status === 'pending')
 <form class="d-inline" method="POST" action="{{ route('employe.integration.approve', $transfer) }}">@csrf<button class="btn btn-sm btn-success">Setujui</button></form>
 <form class="d-inline" method="POST" action="{{ route('employe.integration.reject', $transfer) }}">@csrf<input type="hidden" name="reason" value="Stok tidak dapat dipenuhi"><button class="btn btn-sm btn-outline-danger" onclick="return confirm('Tolak permintaan ini?')">Tolak</button></form>
