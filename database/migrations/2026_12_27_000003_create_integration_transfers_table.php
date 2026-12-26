@@ -25,6 +25,8 @@ return new class extends Migration
             $table->timestamp('shipped_at')->nullable();
             $table->timestamp('received_at')->nullable();
             $table->timestamp('returned_at')->nullable();
+            $table->timestamp('stock_moved_at')->nullable();
+            $table->timestamp('stock_returned_at')->nullable();
             $table->timestamps();
 
             $table->index(['direction', 'status']);
