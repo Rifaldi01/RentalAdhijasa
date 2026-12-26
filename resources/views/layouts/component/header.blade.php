@@ -3,11 +3,11 @@
     if (Auth::check()) {
         $activeTransferStatuses = ['pending', 'approved', 'preparing', 'shipped', 'sync_pending'];
         if (Auth::user()->hasRole('employe')) {
-            $incomingNotifications = \\App\\Models\\IntegrationTransfer::incoming()
+            $incomingNotifications = \App\Models\IntegrationTransfer::incoming()
                 ->with('lines')->whereIn('status', $activeTransferStatuses)->latest()->take(6)->get();
             $integrationNotifications = $integrationNotifications->concat($incomingNotifications);
         }
-        $outgoingNotifications = \\App\\Models\\IntegrationTransfer::outgoing()
+        $outgoingNotifications = \App\Models\IntegrationTransfer::outgoing()
             ->with('lines')->where('requested_by', Auth::id())
             ->whereIn('status', $activeTransferStatuses)->latest()->take(6)->get();
         $integrationNotifications = $integrationNotifications->concat($outgoingNotifications)
