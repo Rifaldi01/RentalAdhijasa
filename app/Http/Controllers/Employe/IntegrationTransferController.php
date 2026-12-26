@@ -195,6 +195,22 @@ class IntegrationTransferController extends Controller
 
         return back()->with('success', 'Penerimaan dicatat. Cocokkan mapping dan stok sebelum barang digunakan.');
     }
+
+    public function returnTransfer(IntegrationTransfer $transfer)
+    {
+        abort_unless($transfer->direction === 'outgoing', 404);
+        abort_unless($transfer->status === 'received', 422);
+
+        $transfer->update([
+            'status' => 'returned',
+            'returned_at' => now(),
+        ]);
+
+        $this->syncProviderStatus($transfer, 'returned');
+
+        return back()->with('success', 'Retur dicatat dan status dikirim ke PenjualanApp.');
+    }
+
     private function syncProviderStatus(IntegrationTransfer $transfer, string $status): void
     {
         $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
