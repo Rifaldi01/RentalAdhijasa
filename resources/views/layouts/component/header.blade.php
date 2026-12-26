@@ -31,8 +31,8 @@
                         </div>
                     </li>
 
-                    <li class="nav-item dropdown dropdown-large">
-                        <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi permintaan stok" data-integration-notification-trigger>
+                    <li class="nav-item position-relative">
+                        <a class="nav-link position-relative" href="#" role="button" aria-expanded="false" title="Notifikasi permintaan stok" data-integration-notification-trigger>
                             <i class="bx bx-bell fs-4 text-white"></i>
                             @if($integrationNotifications->count())
                                 <span id="integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $integrationNotifications->count() }}</span>
@@ -40,7 +40,7 @@
                                 <span id="integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
                             @endif
                         </a>
-                        <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 320px; max-width: 380px;">
+                        <div class="position-absolute end-0 mt-2 bg-white border rounded shadow-lg p-2 d-none" data-integration-notification-panel style="z-index: 1080; min-width: 320px; max-width: min(380px, 90vw); max-height: 70vh; overflow-y: auto;">
                             <h6 class="px-2 py-1 mb-1">Notifikasi Integrasi Stok</h6>
                             <div class="header-notifications-list">
                                 @forelse($integrationNotifications as $notification)
@@ -97,39 +97,62 @@
 </header>
 
 @auth
-@push('js')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const trigger = document.querySelector('[data-integration-notification-trigger]');
+    const panel = document.querySelector('[data-integration-notification-panel]');
     const badge = document.getElementById('integration-notification-badge');
+    let markedAsRead = false;
 
-    if (trigger) {
-        trigger.addEventListener('show.bs.dropdown', function () {
-            fetch(@json(route('employe.integration.notifications.read')), {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': @json(csrf_token()),
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                credentials: 'same-origin'
-            }).then(response => {
-                if (!response.ok) throw new Error('Gagal menandai notifikasi telah dibaca.');
-                if (badge) {
-                    badge.textContent = '0';
-                    badge.classList.add('d-none');
+    if (trigger && panel) {
+        trigger.addEventListener('click', async function (event) {
+            event.preventDefault();
+            const willOpen = panel.classList.contains('d-none');
+            panel.classList.toggle('d-none', !willOpen);
+            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+
+            if (willOpen && !markedAsRead) {
+                try {
+                    const response = await fetch(@json(route('employe.integration.notifications.read')), {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': @json(csrf_token()),
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        credentials: 'same-origin'
+                    });
+                    if (!response.ok) throw new Error('Gagal menandai notifikasi telah dibaca.');
+                    markedAsRead = true;
+                    if (badge) badge.classList.add('d-none');
+                } catch (error) {
+                    console.error(error);
                 }
-            }).catch(error => console.error(error));
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!panel.contains(event.target) && !trigger.contains(event.target)) {
+                panel.classList.add('d-none');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                panel.classList.add('d-none');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
         });
     }
 
     @if(auth()->user()->hasRole('employe'))
-        if (window.Echo) {
-            window.Echo.private('integration.rental.employe')
-                .listen('.integration.transfer.requested', function () { window.location.reload(); })
-                .listen('.integration.transfer.return.requested', function () { window.location.reload(); });
-        }
+    if (window.Echo) {
+        window.Echo.private('integration.rental.employe')
+            .listen('.integration.transfer.requested', function () { window.location.reload(); })
+            .listen('.integration.transfer.return.requested', function () { window.location.reload(); });
+    }
     @endif
-});</script>
-@endpush
+});
+</script>
 @endauth
