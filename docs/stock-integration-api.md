@@ -59,4 +59,4 @@ php artisan route:list
 php artisan test
 ```
 
-Jangan gunakan `migrate:fresh` pada database berisi data. Pengujian PHP syntax Rental saat ini lulus; pengujian runtime, migrasi pada database nyata, dan end-to-end dua aplikasi tetap harus diselesaikan pada staging sebelum merge dan produksi.
+Jangan gunakan `migrate:fresh` pada database berisi data. GitHub Actions pada MySQL 8 telah lulus: Composer install, seluruh migrasi, tes API dan mutasi stok dua arah, serta PHP syntax check. Uji live antar-server dengan URL, secret, mapping, dan data staging tetap wajib sebelum merge/produksi.
