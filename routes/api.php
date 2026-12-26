@@ -2,13 +2,12 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\IntegrationTransferApiController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-
-use App\Http\Controllers\Api\IntegrationTransferApiController;
 
 Route::prefix('integration/v1')->middleware(function ($request, $next) {
     $secret = (string) config('services.stock_integration.shared_secret');
