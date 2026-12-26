@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="{{URL::to('assets/css/select2.min.css')}}" />
     <link rel="stylesheet" href="{{URL::to('assets/css/select2-bootstrap-5-theme.min.css')}}" />
     <!-- Adhijasa professional theme: keep this stylesheet last so it overrides legacy theme colors. -->
-    <link rel="stylesheet" href="{{ asset('assets/css/adhijasa-theme.css') }}?v=1" />
+    <link rel="stylesheet" href="{{ asset('assets/css/adhijasa-theme.css') }}?v=2" />
 	<title>Adhijasa</title>
 </head>
 @stack('head')
