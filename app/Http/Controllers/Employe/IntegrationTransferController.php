@@ -166,6 +166,17 @@ class IntegrationTransferController extends Controller
         return back()->with('success', 'Permintaan ditolak.');
     }
 
+    public function prepare(IntegrationTransfer $transfer)
+    {
+        abort_unless($transfer->direction === 'incoming', 404);
+        abort_unless($transfer->status === 'approved', 422);
+
+        $transfer->update(['status' => 'preparing']);
+        $this->syncProviderStatus($transfer, 'preparing');
+
+        return back()->with('success', 'Persiapan barang dicatat.');
+    }
+
     public function ship(IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'incoming', 404);
