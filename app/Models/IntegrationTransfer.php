@@ -1,0 +1,34 @@
+<?php
+
+namespace App\\Models;
+
+use Illuminate\\Database\\Eloquent\\Model;
+use Illuminate\\Database\\Eloquent\\Relations\\HasMany;
+
+class IntegrationTransfer extends Model
+{
+    protected $guarded = [];
+
+    protected $casts = [
+        'metadata' => 'array',
+        'approved_at' => 'datetime',
+        'shipped_at' => 'datetime',
+        'received_at' => 'datetime',
+        'returned_at' => 'datetime',
+    ];
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(IntegrationTransferLine::class);
+    }
+
+    public function scopeIncoming($query)
+    {
+        return $query->where('direction', 'incoming');
+    }
+
+    public function scopeOutgoing($query)
+    {
+        return $query->where('direction', 'outgoing');
+    }
+}
