@@ -213,3 +213,95 @@ html.color-sidebar .sidebar-wrapper .menu-label { color: rgba(221,229,255,.55) !
     .card { border-radius: 11px !important; }
     .lobibox-notify-wrapper, .lobibox-notify-wrapper-large { max-width: calc(100vw - 24px); }
 }
+
+
+/* Adhijasa signature palette: navy + burgundy with restrained gradients */
+:root {
+    --adhijasa-gradient: linear-gradient(120deg, #0b1b5e 0%, #34205f 52%, #950341 100%);
+    --adhijasa-gradient-soft: linear-gradient(120deg, rgba(11,27,94,.09) 0%, rgba(149,3,65,.08) 100%);
+    --adhijasa-gradient-deep: linear-gradient(135deg, #07133f 0%, #25184f 55%, #65002d 100%);
+    --adhijasa-accent: #b21b5a;
+}
+
+/* Main navigation surfaces */
+.sidebar-wrapper,
+html.color-sidebar .sidebar-wrapper {
+    background: linear-gradient(155deg, #0b1b5e 0%, #15194f 48%, #65002d 100%) !important;
+}
+.sidebar-wrapper .metismenu .mm-active > a,
+.sidebar-wrapper .metismenu a:hover,
+.sidebar-wrapper .metismenu a:focus,
+html.color-sidebar .sidebar-wrapper .metismenu .mm-active > a,
+html.color-sidebar .sidebar-wrapper .metismenu a:hover,
+html.color-sidebar .sidebar-wrapper .metismenu a:focus {
+    background: linear-gradient(105deg, rgba(255,255,255,.17), rgba(149,3,65,.30)) !important;
+    box-shadow: inset 3px 0 0 #e7a0bd, 0 5px 16px rgba(3,8,35,.12);
+}
+.topbar .navbar,
+.topbar .navbar.bg-gradient-orange,
+.topbar .navbar[class*="bg-gradient"] {
+    background: linear-gradient(105deg, #0b1b5e 0%, #30205f 58%, #950341 100%) !important;
+}
+
+/* Primary actions */
+.btn-primary, .bg-primary {
+    background: var(--adhijasa-gradient) !important;
+    border: 0 !important;
+    color: #fff !important;
+}
+.btn-primary:hover, .btn-primary:focus, .btn-primary:active {
+    background: var(--adhijasa-gradient-deep) !important;
+    box-shadow: 0 7px 18px rgba(75,16,73,.22) !important;
+}
+.btn-danger, .bg-danger {
+    background: linear-gradient(120deg, #950341, #bd285f) !important;
+    border-color: #950341 !important;
+}
+.btn-outline-primary {
+    color: var(--adhijasa-navy) !important;
+    border-color: rgba(11,27,94,.35) !important;
+}
+.btn-outline-primary:hover {
+    color: #fff !important;
+    background: var(--adhijasa-gradient) !important;
+    border-color: transparent !important;
+}
+.back-to-top {
+    background: var(--adhijasa-gradient) !important;
+    box-shadow: 0 8px 20px rgba(75,16,73,.25);
+}
+
+/* Subtle color depth for content surfaces */
+.card-header {
+    background: linear-gradient(105deg, #fff 0%, #f8f7fb 72%, #fbf1f5 100%);
+}
+.card-header .card-title,
+.page-content .section-title {
+    background: linear-gradient(100deg, #0b1b5e, #950341);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.table thead th {
+    background: linear-gradient(100deg, #f3f5fb 0%, #fbf2f6 100%);
+}
+.form-control:focus, .form-select:focus {
+    border-color: #8b4776;
+    box-shadow: 0 0 0 .2rem rgba(113,28,91,.11);
+}
+.text-primary { color: #202c75 !important; }
+.border-primary { border-color: #6f245f !important; }
+.bg-gradient-orange, .bg-gradient-blues {
+    background: var(--adhijasa-gradient) !important;
+}
+
+/* Notification accents use the same brand palette without changing alert meaning */
+.swal2-styled.swal2-confirm {
+    background: var(--adhijasa-gradient) !important;
+}
+.swal2-timer-progress-bar {
+    background: linear-gradient(90deg, #0b1b5e, #950341) !important;
+}
+.lobibox.lobibox-info .lobibox-header {
+    background: var(--adhijasa-gradient) !important;
+}
