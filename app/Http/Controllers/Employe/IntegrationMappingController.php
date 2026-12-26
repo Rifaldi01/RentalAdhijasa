@@ -9,6 +9,7 @@ use App\Models\IntegrationItemMapping;
 use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -31,14 +32,26 @@ class IntegrationMappingController extends Controller
             'remote_accessories_id' => ['required', 'integer', 'min:1', Rule::unique('integration_accessory_mappings', 'remote_accessories_id')->where('remote_system', 'penjualan')],
         ]);
 
+        $uuid = (string) Str::uuid();
+        $syncError = $this->syncToPenjualan([
+            'item_type' => 'accessory',
+            'integration_uuid' => $uuid,
+            'local_item_id' => $data['remote_accessories_id'],
+            'remote_item_id' => $data['accessories_id'],
+        ]);
+
+        if ($syncError) {
+            return back()->withInput()->withErrors(['mapping' => $syncError]);
+        }
+
         IntegrationAccessoryMapping::create([
-            'integration_uuid' => (string) Str::uuid(),
+            'integration_uuid' => $uuid,
             'remote_system' => 'penjualan',
             'accessories_id' => $data['accessories_id'],
             'remote_accessories_id' => $data['remote_accessories_id'],
         ]);
 
-        return back()->with('success', 'Mapping Accessories berhasil ditambahkan.');
+        return back()->with('success', 'Mapping Accessories berhasil disimpan dan disinkronkan ke PenjualanApp.');
     }
 
     public function storeItem(Request $request)
@@ -50,15 +63,54 @@ class IntegrationMappingController extends Controller
 
         $item = Item::findOrFail($data['item_id']);
 
+        $uuid = (string) Str::uuid();
+        $syncError = $this->syncToPenjualan([
+            'item_type' => 'item',
+            'integration_uuid' => $uuid,
+            'local_item_id' => $data['remote_item_id'],
+            'remote_item_id' => $item->id,
+            'serial_number' => $item->no_seri,
+        ]);
+
+        if ($syncError) {
+            return back()->withInput()->withErrors(['mapping' => $syncError]);
+        }
+
         IntegrationItemMapping::create([
-            'integration_uuid' => (string) Str::uuid(),
+            'integration_uuid' => $uuid,
             'remote_system' => 'penjualan',
             'item_id' => $item->id,
             'remote_item_id' => $data['remote_item_id'],
             'serial_number' => $item->no_seri,
         ]);
 
-        return back()->with('success', 'Mapping Item berhasil ditambahkan.');
+        return back()->with('success', 'Mapping Item berhasil disimpan dan disinkronkan ke PenjualanApp.');
+    }
+
+    private function syncToPenjualan(array $mapping): ?string
+    {
+        $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
+        $secret = (string) config('services.stock_integration.shared_secret');
+
+        if ($baseUrl === '' || $secret === '') {
+            return 'URL PenjualanApp atau shared secret belum dikonfigurasi. Mapping tidak disimpan.';
+        }
+
+        try {
+            $response = Http::acceptJson()
+                ->withHeaders(['X-Integration-Key' => $secret])
+                ->timeout(15)
+                ->post($baseUrl.'/api/integration/v1/mappings', $mapping);
+
+            if (!$response->successful()) {
+                return 'Sinkronisasi mapping ke PenjualanApp gagal (HTTP '.$response->status().'): '.substr((string) $response->json('message', $response->body()), 0, 300);
+            }
+
+            return null;
+        } catch (\\Throwable $exception) {
+            report($exception);
+            return 'PenjualanApp tidak dapat dihubungi. Mapping tidak disimpan di Rental.';
+        }
     }
 
     public function destroyAccessory(IntegrationAccessoryMapping $mapping)
