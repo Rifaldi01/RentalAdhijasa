@@ -28,7 +28,9 @@ class IntegrationTransferUpdated implements ShouldBroadcastNow
 
     public function broadcastAs(): string
     {
-        return 'integration.transfer.requested';
+        return $this->transfer->status === 'return_requested'
+            ? 'integration.transfer.return.requested'
+            : 'integration.transfer.requested';
     }
 
     public function broadcastWith(): array
