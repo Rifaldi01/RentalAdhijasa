@@ -175,6 +175,54 @@ class IntegrationTransferController extends Controller
         }
     }
 
+    public function retrySync(IntegrationTransfer $transfer)
+    {
+        if ($transfer->direction === 'outgoing' && in_array($transfer->status, ['sync_pending', 'pending'], true)) {
+            $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
+            $secret = (string) config('services.stock_integration.shared_secret');
+
+            if ($baseUrl === '' || $secret === '') {
+                return back()->withErrors('URL PenjualanApp atau shared secret belum dikonfigurasi.');
+            }
+
+            try {
+                $transfer->load('lines');
+                $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])->timeout(20)
+                    ->post($baseUrl.'/api/integration/v1/transfers', [
+                        'transfer_uuid' => $transfer->transfer_uuid,
+                        'requester_system' => 'rental',
+                        'provider_system' => 'penjualan',
+                        'reference' => $transfer->reference,
+                        'notes' => $transfer->notes,
+                        'lines' => $transfer->lines->map(fn ($line) => [
+                            'item_type' => $line->item_type,
+                            'remote_item_id' => $line->remote_item_id,
+                            'integration_uuid' => $line->integration_uuid,
+                            'name' => $line->name,
+                            'serial_number' => $line->serial_number,
+                            'quantity' => $line->quantity,
+                        ])->values()->all(),
+                    ]);
+
+                if (!$response->successful()) {
+                    $this->mergeMetadata($transfer, ['sync_error' => 'HTTP '.$response->status().': '.substr($response->body(), 0, 500)]);
+                    return back()->withErrors('Sinkronisasi ulang gagal. Periksa pesan error pada transfer.');
+                }
+
+                $this->mergeMetadata($transfer, ['sync_error' => null, 'last_sync' => now()->toISOString()]);
+                $transfer->update(['status' => 'pending']);
+            } catch (\Throwable $exception) {
+                report($exception);
+                $this->mergeMetadata($transfer, ['sync_error' => 'PenjualanApp tidak dapat dihubungi.']);
+                return back()->withErrors('PenjualanApp tidak dapat dihubungi.');
+            }
+        } else {
+            $this->syncProviderStatus($transfer, $transfer->status);
+        }
+
+        return back()->with('success', 'Sinkronisasi ulang selesai. Periksa status dan pesan error.');
+    }
+
     public function approve(IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'incoming', 404);
