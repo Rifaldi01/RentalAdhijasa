@@ -31,7 +31,7 @@ class IntegrationTransferController extends Controller
     public function history()
     {
         $transfers = IntegrationTransfer::with('lines')
-            ->whereIn('status', ['received', 'returned', 'rejected', 'cancelled'])
+            ->whereIn('status', ['received', 'return_accepted', 'returned', 'rejected', 'cancelled'])
             ->latest()->paginate(20);
         return view('employe.integration.history', compact('transfers'));
     }
