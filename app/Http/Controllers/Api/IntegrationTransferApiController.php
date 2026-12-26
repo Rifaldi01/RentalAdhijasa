@@ -22,13 +22,13 @@ class IntegrationTransferApiController extends Controller
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.item_type' => ['required', Rule::in(['accessory', 'item'])],
             'lines.*.remote_item_id' => ['required', 'integer', 'min:1'],
-            'lines.*.integration_uuid' => ['nullable', 'uuid'],
+            'lines.*.integration_uuid' => ['required', 'uuid'],
             'lines.*.name' => ['required', 'string', 'max:255'],
             'lines.*.serial_number' => ['nullable', 'string', 'max:100'],
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
-        $transfer = DB::transaction(function () use ($data) {
+        foreach ($data['lines'] as $line) {\n            if ($line['item_type'] === 'item' && (empty($line['serial_number']) || (int) $line['quantity'] !== 1)) {\n                return response()->json(['message' => 'Item harus memiliki nomor seri dan quantity satu per serial.'], 422);\n            }\n        }\n\n        $transfer = DB::transaction(function () use ($data) {
             $existing = IntegrationTransfer::where('transfer_uuid', $data['transfer_uuid'])->first();
             if ($existing) {
                 return $existing->load('lines');
@@ -49,7 +49,7 @@ class IntegrationTransferApiController extends Controller
                 $transfer->lines()->create([
                     'item_type' => $line['item_type'],
                     'remote_item_id' => $line['remote_item_id'],
-                    'integration_uuid' => $line['integration_uuid'] ?? null,
+                    'integration_uuid' => $line['integration_uuid'],
                     'name' => $line['name'],
                     'serial_number' => $line['serial_number'] ?? null,
                     'quantity' => $line['quantity'],
