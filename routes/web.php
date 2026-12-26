@@ -11,6 +11,7 @@ use App\Http\Controllers\Employe\RentalController;
 use App\Http\Controllers\Employe\AccessoriesMaintenace;
 use App\Http\Controllers\AccessoriesSaleController;
 use App\Http\Controllers\Employe\IntegrationTransferController;
+use App\Http\Controllers\Employe\IntegrationMappingController;
 
 Route::get('/', function () {
     return redirect()->route('login');
