@@ -206,7 +206,7 @@ class IntegrationTransferApiController extends Controller
     public function updateStatus(Request $request, string $uuid)
     {
         $data = $request->validate([
-            'status' => ['required', Rule::in(['approved', 'rejected', 'preparing', 'shipped', 'received', 'returned', 'cancelled'])],
+            'status' => ['required', Rule::in(['approved', 'rejected', 'preparing', 'shipped', 'received', 'return_requested', 'return_accepted', 'returned', 'cancelled'])],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -227,7 +227,8 @@ class IntegrationTransferApiController extends Controller
             ];
             $incomingTransitions = [
                 'shipped' => ['received'],
-                'received' => ['returned'],
+                'received' => ['return_requested'],
+                'return_requested' => ['return_accepted'],
             ];
 
             $transitions = $transfer->direction === 'outgoing'
@@ -240,15 +241,17 @@ class IntegrationTransferApiController extends Controller
                 'Invalid transfer status transition.'
             );
 
-            if ($transfer->direction === 'incoming' && $data['status'] === 'returned') {
-                abort_if($transfer->stock_returned_at, 409, 'Stok retur sudah pernah diproses.');
 
+
+            if ($transfer->direction === 'outgoing' && $data['status'] === 'return_accepted') {
+                abort_if($transfer->stock_returned_at, 409, 'Stok retur sudah pernah diproses.');
                 foreach ($transfer->lines as $line) {
                     if ($line->item_type === 'accessory') {
                         $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
-                        $accessory->increment('stok', (int) $line->quantity);
+                        abort_if((int) $accessory->stok < (int) $line->quantity, 422, 'Stok '.$accessory->name.' tidak cukup untuk retur.');
+                        $accessory->decrement('stok', (int) $line->quantity);
                     } else {
-                        Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail()->update(['is_external' => false]);
+                        Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail()->update(['is_external' => true]);
                     }
                 }
                 $transfer->stock_returned_at = now();
@@ -259,7 +262,7 @@ class IntegrationTransferApiController extends Controller
             if ($data['status'] === 'approved') $updates['approved_at'] = now();
             if ($data['status'] === 'shipped') $updates['shipped_at'] = now();
             if ($data['status'] === 'received') $updates['received_at'] = now();
-            if ($data['status'] === 'returned') $updates['returned_at'] = now();
+            if (in_array($data['status'], ['return_requested', 'return_accepted', 'returned'], true)) $updates['returned_at'] = $data['status'] === 'return_accepted' ? now() : ($transfer->returned_at ?? null);
             if (isset($data['reference'])) $updates['reference'] = $data['reference'];
             if (isset($data['notes'])) $updates['notes'] = $data['notes'];
 
