@@ -67,6 +67,7 @@ class IntegrationMappingApiController extends Controller
                     ->where(function ($query) use ($data) {
                         $query->where('item_id', $data['local_item_id'])
                             ->orWhere('remote_item_id', $data['remote_item_id'])
+                            ->orWhere('serial_number', $data['serial_number'])
                             ->orWhere('integration_uuid', $data['integration_uuid']);
                     })->lockForUpdate()->first();
 
