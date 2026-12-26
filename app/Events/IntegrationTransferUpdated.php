@@ -28,7 +28,7 @@ class IntegrationTransferUpdated implements ShouldBroadcastNow
 
     public function broadcastAs(): string
     {
-        return 'integration.transfer.updated';
+        return 'integration.transfer.requested';
     }
 
     public function broadcastWith(): array
