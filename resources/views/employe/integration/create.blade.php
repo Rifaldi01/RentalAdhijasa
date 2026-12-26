@@ -19,6 +19,18 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-md-6 mb-3">
+                    <label class="form-label">Minta dari Divisi PenjualanApp</label>
+                    <select name="division_id" id="division-id" class="form-select" required {{ $catalogError ? 'disabled' : '' }}>
+                        <option value="">Pilih divisi sumber stok</option>
+                        @foreach($catalog['divisions'] as $division)
+                            <option value="{{ $division['id'] }}" {{ (string) $selectedDivisionId === (string) $division['id'] ? 'selected' : '' }}>
+                                {{ $division['name'] }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <small class="text-muted">Semua barang dalam satu permintaan harus berasal dari divisi yang sama.</small>
+                </div>
+                <div class="col-md-6 mb-3">
                     <label class="form-label">Nomor Referensi</label>
                     <input name="reference" class="form-control" value="{{ old('reference') }}" placeholder="Opsional">
                 </div>
@@ -46,7 +58,7 @@
                                 <optgroup label="Accessories">
                                     @foreach($catalog['accessories'] as $item)
                                         <option value="accessory:{{ $item['remote_item_id'] }}:{{ $item['integration_uuid'] }}"
-                                            data-type="accessory" data-remote-id="{{ $item['remote_item_id'] }}"
+                                            data-division-id="{{ $item['divisi_id'] ?? '' }}" data-type="accessory" data-remote-id="{{ $item['remote_item_id'] }}"
                                             data-uuid="{{ $item['integration_uuid'] }}" data-name="{{ $item['name'] }}"
                                             data-serial="" data-stock="{{ $item['quantity'] }}">
                                             {{ $item['name'] }} — stok tersedia: {{ $item['quantity'] }}
@@ -56,7 +68,7 @@
                                 <optgroup label="Item (Serial Number)">
                                     @foreach($catalog['items'] as $item)
                                         <option value="item:{{ $item['remote_item_id'] }}:{{ $item['serial_number'] }}"
-                                            data-type="item" data-remote-id="{{ $item['remote_item_id'] }}"
+                                            data-division-id="{{ $item['divisi_id'] ?? '' }}" data-type="item" data-remote-id="{{ $item['remote_item_id'] }}"
                                             data-uuid="" data-name="{{ $item['name'] }}"
                                             data-serial="{{ $item['serial_number'] }}" data-stock="1">
                                             {{ $item['name'] }} — {{ $item['serial_number'] }}
@@ -104,7 +116,26 @@
 document.addEventListener('DOMContentLoaded', function () {
     const wrapper = document.getElementById('integration-lines');
     const addButton = document.getElementById('add-line');
+    const divisionSelect = document.getElementById('division-id');
     let index = 1;
+
+    function filterCatalog() {
+        const divisionId = divisionSelect.value;
+        wrapper.querySelectorAll('.catalog-item').forEach(function (select) {
+            Array.from(select.options).forEach(function (option) {
+                if (!option.dataset.type) return;
+                option.hidden = !divisionId || option.dataset.divisionId !== divisionId;
+            });
+            const selected = select.options[select.selectedIndex];
+            if (selected && selected.dataset.type && selected.dataset.divisionId !== divisionId) {
+                select.selectedIndex = 0;
+                updateRow(select.closest('.integration-line'));
+            }
+            select.disabled = !divisionId || {{ $catalogError ? 'true' : 'false' }};
+        });
+    }
+
+    divisionSelect.addEventListener('change', filterCatalog);
 
     function updateRow(row) {
         const select = row.querySelector('.catalog-item');
@@ -153,6 +184,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     wrapper.querySelectorAll('.integration-line').forEach(updateRow);
+    filterCatalog();
 });
 </script>
 @endpush
