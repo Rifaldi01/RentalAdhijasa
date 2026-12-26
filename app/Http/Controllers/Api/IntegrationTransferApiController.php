@@ -93,50 +93,62 @@ class IntegrationTransferApiController extends Controller
             'lines' => $data['lines'],
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
-        $transfer = DB::transaction(function () use ($data, $mappedLines, $requestHash) {
-            $existing = IntegrationTransfer::where('transfer_uuid', $data['transfer_uuid'])
-                ->lockForUpdate()
+        try {
+            $transfer = DB::transaction(function () use ($data, $mappedLines, $requestHash) {
+                $existing = IntegrationTransfer::where('transfer_uuid', $data['transfer_uuid'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existing) {
+                    abort_unless(
+                        hash_equals((string) data_get($existing->metadata, 'request_hash'), $requestHash),
+                        409,
+                        'Transfer UUID sudah digunakan dengan payload berbeda.'
+                    );
+
+                    return $existing->load('lines');
+                }
+
+                $transfer = IntegrationTransfer::create([
+                    'transfer_uuid' => $data['transfer_uuid'],
+                    'direction' => 'incoming',
+                    'requester_system' => $data['requester_system'],
+                    'provider_system' => 'rental',
+                    'status' => 'pending',
+                    'reference' => $data['reference'] ?? null,
+                    'notes' => $data['notes'] ?? null,
+                    'metadata' => [
+                        'received_via_api' => true,
+                        'request_hash' => $requestHash,
+                    ],
+                ]);
+
+                foreach ($mappedLines as $line) {
+                    $transfer->lines()->create([
+                        'item_type' => $line['item_type'],
+                        'remote_item_id' => $line['remote_item_id'],
+                        'accessories_id' => $line['accessories_id'],
+                        'item_id' => $line['item_id'],
+                        'integration_uuid' => $line['integration_uuid'],
+                        'name' => $line['name'],
+                        'serial_number' => $line['serial_number'] ?? null,
+                        'quantity' => $line['quantity'],
+                    ]);
+                }
+
+                return $transfer->load('lines');
+            }, 3);
+        } catch (QueryException $exception) {
+            $existing = IntegrationTransfer::with('lines')
+                ->where('transfer_uuid', $data['transfer_uuid'])
                 ->first();
 
-            if ($existing) {
-                abort_unless(
-                    ($existing->metadata['request_hash'] ?? null) === $requestHash,
-                    409,
-                    'Transfer UUID sudah digunakan dengan payload berbeda.'
-                );
-
-                return $existing->load('lines');
+            if (!$existing || !hash_equals((string) data_get($existing->metadata, 'request_hash'), $requestHash)) {
+                throw $exception;
             }
 
-            $transfer = IntegrationTransfer::create([
-                'transfer_uuid' => $data['transfer_uuid'],
-                'direction' => 'incoming',
-                'requester_system' => $data['requester_system'],
-                'provider_system' => 'rental',
-                'status' => 'pending',
-                'reference' => $data['reference'] ?? null,
-                'notes' => $data['notes'] ?? null,
-                'metadata' => [
-                    'received_via_api' => true,
-                    'request_hash' => $requestHash,
-                ],
-            ]);
-
-            foreach ($mappedLines as $line) {
-                $transfer->lines()->create([
-                    'item_type' => $line['item_type'],
-                    'remote_item_id' => $line['remote_item_id'],
-                    'accessories_id' => $line['accessories_id'],
-                    'item_id' => $line['item_id'],
-                    'integration_uuid' => $line['integration_uuid'],
-                    'name' => $line['name'],
-                    'serial_number' => $line['serial_number'] ?? null,
-                    'quantity' => $line['quantity'],
-                ]);
-            }
-
-            return $transfer->load('lines');
-        });
+            $transfer = $existing;
+        }
 
         return response()->json([
             'message' => 'Transfer request accepted.',
