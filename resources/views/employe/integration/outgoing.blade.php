@@ -17,6 +17,9 @@
                 <td><span class="badge bg-{{ in_array($transfer->status, ['received']) ? 'success' : (in_array($transfer->status, ['rejected', 'cancelled']) ? 'danger' : 'warning') }}">{{ strtoupper(str_replace('_', ' ', $transfer->status)) }}</span></td>
                 <td>{{ $transfer->created_at->format('d/m/Y H:i') }}</td>
                 <td>
+                    @if(data_get($transfer->metadata, 'sync_error') || data_get($transfer->metadata, 'status_sync_error'))
+                    <form method="POST" action="{{ route('employe.integration.retry-sync', $transfer) }}">@csrf<button class="btn btn-sm btn-outline-primary">Sinkronkan Ulang</button></form>
+                    @endif
                     @if($transfer->status === 'shipped')
                     <form method="POST" action="{{ route('employe.integration.receive', $transfer) }}">@csrf<button class="btn btn-sm btn-success" onclick="return confirm('Konfirmasi barang sudah diterima?')">Konfirmasi Terima</button></form>
                     @elseif($transfer->status === 'received')
