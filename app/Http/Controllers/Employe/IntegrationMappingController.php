@@ -28,11 +28,21 @@ class IntegrationMappingController extends Controller
     public function storeAccessory(Request $request)
     {
         $data = $request->validate([
-            'accessories_id' => ['required', 'integer', 'exists:accessories,id', Rule::unique('integration_accessory_mappings', 'accessories_id')->where('remote_system', 'penjualan')],
-            'remote_accessories_id' => ['required', 'integer', 'min:1', Rule::unique('integration_accessory_mappings', 'remote_accessories_id')->where('remote_system', 'penjualan')],
+            'accessories_id' => ['required', 'integer', 'exists:accessories,id'],
+            'remote_accessories_id' => ['required', 'integer', 'min:1'],
         ]);
 
-        $uuid = (string) Str::uuid();
+        $existing = IntegrationAccessoryMapping::where('remote_system', 'penjualan')
+            ->where('accessories_id', $data['accessories_id'])->first();
+        $remoteUsed = IntegrationAccessoryMapping::where('remote_system', 'penjualan')
+            ->where('remote_accessories_id', $data['remote_accessories_id'])
+            ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))
+            ->exists();
+        if ($remoteUsed) {
+            return back()->withInput()->withErrors(['remote_accessories_id' => 'ID Accessories PenjualanApp sudah dipakai mapping lain.']);
+        }
+
+        $uuid = $existing?->integration_uuid ?? (string) Str::uuid();
         $syncError = $this->syncToPenjualan([
             'item_type' => 'accessory',
             'integration_uuid' => $uuid,
@@ -44,12 +54,16 @@ class IntegrationMappingController extends Controller
             return back()->withInput()->withErrors(['mapping' => $syncError]);
         }
 
-        IntegrationAccessoryMapping::create([
-            'integration_uuid' => $uuid,
-            'remote_system' => 'penjualan',
-            'accessories_id' => $data['accessories_id'],
-            'remote_accessories_id' => $data['remote_accessories_id'],
-        ]);
+        if ($existing) {
+            $existing->update(['remote_accessories_id' => $data['remote_accessories_id']]);
+        } else {
+            IntegrationAccessoryMapping::create([
+                'integration_uuid' => $uuid,
+                'remote_system' => 'penjualan',
+                'accessories_id' => $data['accessories_id'],
+                'remote_accessories_id' => $data['remote_accessories_id'],
+            ]);
+        }
 
         return back()->with('success', 'Mapping Accessories berhasil disimpan dan disinkronkan ke PenjualanApp.');
     }
@@ -57,13 +71,22 @@ class IntegrationMappingController extends Controller
     public function storeItem(Request $request)
     {
         $data = $request->validate([
-            'item_id' => ['required', 'integer', 'exists:items,id', Rule::unique('integration_item_mappings', 'item_id')->where('remote_system', 'penjualan')],
-            'remote_item_id' => ['required', 'integer', 'min:1', Rule::unique('integration_item_mappings', 'remote_item_id')->where('remote_system', 'penjualan')],
+            'item_id' => ['required', 'integer', 'exists:items,id'],
+            'remote_item_id' => ['required', 'integer', 'min:1'],
         ]);
 
         $item = Item::findOrFail($data['item_id']);
+        $existing = IntegrationItemMapping::where('remote_system', 'penjualan')
+            ->where('item_id', $item->id)->first();
+        $remoteUsed = IntegrationItemMapping::where('remote_system', 'penjualan')
+            ->where('remote_item_id', $data['remote_item_id'])
+            ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))
+            ->exists();
+        if ($remoteUsed) {
+            return back()->withInput()->withErrors(['remote_item_id' => 'ID Item PenjualanApp sudah dipakai mapping lain.']);
+        }
 
-        $uuid = (string) Str::uuid();
+        $uuid = $existing?->integration_uuid ?? (string) Str::uuid();
         $syncError = $this->syncToPenjualan([
             'item_type' => 'item',
             'integration_uuid' => $uuid,
@@ -76,13 +99,17 @@ class IntegrationMappingController extends Controller
             return back()->withInput()->withErrors(['mapping' => $syncError]);
         }
 
-        IntegrationItemMapping::create([
-            'integration_uuid' => $uuid,
-            'remote_system' => 'penjualan',
-            'item_id' => $item->id,
-            'remote_item_id' => $data['remote_item_id'],
-            'serial_number' => $item->no_seri,
-        ]);
+        if ($existing) {
+            $existing->update(['remote_item_id' => $data['remote_item_id'], 'serial_number' => $item->no_seri]);
+        } else {
+            IntegrationItemMapping::create([
+                'integration_uuid' => $uuid,
+                'remote_system' => 'penjualan',
+                'item_id' => $item->id,
+                'remote_item_id' => $data['remote_item_id'],
+                'serial_number' => $item->no_seri,
+            ]);
+        }
 
         return back()->with('success', 'Mapping Item berhasil disimpan dan disinkronkan ke PenjualanApp.');
     }
