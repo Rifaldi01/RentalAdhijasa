@@ -217,7 +217,7 @@ class IntegrationTransferController extends Controller
                     'status_sync_error' => 'HTTP ' . $response->status(),
                 ])]);
             }
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             $transfer->update(['metadata' => array_merge($transfer->metadata ?? [], [
                 'status_sync_error' => 'Status belum tersinkron ke PenjualanApp.',
