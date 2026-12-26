@@ -172,7 +172,7 @@ class IntegrationTransferController extends Controller
                     'transfer_uuid' => $transfer->transfer_uuid,
                     'requester_system' => 'rental',
                     'provider_system' => 'penjualan',
-                    'source_division_id' => (int) data_get($transfer->metadata, 'penjualan_division_id'),
+                    'source_division_id' => data_get($transfer->metadata, 'penjualan_division_id'),
                     'reference' => $transfer->reference,
                     'notes' => $transfer->notes,
                     'lines' => $transfer->lines->map(fn ($line) => [
