@@ -1,17 +1,12 @@
 @php
     $integrationNotifications = collect();
-    if (Auth::check()) {
-        $activeTransferStatuses = ['pending', 'approved', 'preparing', 'shipped', 'sync_pending'];
-        if (Auth::user()->hasRole('employe')) {
-            $incomingNotifications = \App\Models\IntegrationTransfer::incoming()
-                ->with('lines')->whereIn('status', $activeTransferStatuses)->latest()->take(6)->get();
-            $integrationNotifications = $integrationNotifications->concat($incomingNotifications);
-        }
-        $outgoingNotifications = \App\Models\IntegrationTransfer::outgoing()
-            ->with('lines')->where('requested_by', Auth::id())
-            ->whereIn('status', $activeTransferStatuses)->latest()->take(6)->get();
-        $integrationNotifications = $integrationNotifications->concat($outgoingNotifications)
-            ->sortByDesc('created_at')->take(6)->values();
+    if (Auth::check() && Auth::user()->hasRole('employe')) {
+        $integrationNotifications = \\App\\Models\\IntegrationTransfer::incoming()
+            ->with('lines')
+            ->where('status', 'pending')
+            ->latest()
+            ->take(6)
+            ->get();
     }
 @endphp
 <header>
@@ -46,12 +41,12 @@
                             <h6 class="px-2 py-1 mb-1">Notifikasi Integrasi Stok</h6>
                             <div class="header-notifications-list">
                                 @forelse($integrationNotifications as $notification)
-                                    <a class="dropdown-item text-wrap border-bottom py-2" href="{{ $notification->direction === 'incoming' ? route('employe.integration.incoming') : route('employe.integration.outgoing') }}">
-                                        <div class="fw-semibold">{{ $notification->direction === 'incoming' ? 'Permintaan dari PenjualanApp' : 'Status permintaan ke PenjualanApp' }}</div>
+                                    <a class="dropdown-item text-wrap border-bottom py-2" href="{{ route('employe.integration.incoming') }}">
+                                        <div class="fw-semibold">Permintaan baru dari PenjualanApp</div>
                                         <small class="text-muted">{{ $notification->reference ?: 'Transfer #'.$notification->id }} · {{ $notification->lines->count() }} jenis barang · {{ ucfirst($notification->status) }}</small>
                                     </a>
                                 @empty
-                                    <div class="dropdown-item text-muted small">Belum ada notifikasi permintaan stok.</div>
+                                    <div class="dropdown-item text-muted small">Belum ada permintaan baru dari PenjualanApp.</div>
                                 @endforelse
                             </div>
                             @if(Auth::user()->hasRole('employe'))
@@ -105,7 +100,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!window.Echo) return;
     @if(auth()->user()->hasRole('employe'))
         window.Echo.private('integration.rental.employe')
-            .listen('.integration.transfer.updated', function () { window.location.reload(); });
+            .listen('.integration.transfer.requested', function () { window.location.reload(); });
     @endif
     window.Echo.private('integration.rental.user.{{ (int) auth()->id() }}')
         .listen('.integration.transfer.updated', function () { window.location.reload(); });
