@@ -102,8 +102,6 @@ document.addEventListener('DOMContentLoaded', function () {
         window.Echo.private('integration.rental.employe')
             .listen('.integration.transfer.requested', function () { window.location.reload(); });
     @endif
-    window.Echo.private('integration.rental.user.{{ (int) auth()->id() }}')
-        .listen('.integration.transfer.updated', function () { window.location.reload(); });
 });
 </script>
 @endpush
