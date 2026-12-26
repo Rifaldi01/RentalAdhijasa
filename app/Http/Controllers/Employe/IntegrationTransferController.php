@@ -219,7 +219,7 @@ class IntegrationTransferController extends Controller
 
         $this->syncProviderStatus($transfer, 'returned');
 
-        return back()->with('success', 'Retur dicatat dan status dikirim ke PenjualanApp.');
+        return back()->with('success', 'Retur dicatat. Sinkronisasi status ke PenjualanApp dilakukan jika endpoint dan koneksi tersedia.');
     }
 
     private function syncProviderStatus(IntegrationTransfer $transfer, string $status): void
