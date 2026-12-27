@@ -20,10 +20,6 @@
 @elseif($transfer->status === 'pending')
 <form class="d-inline" method="POST" action="{{ route('employe.integration.approve', $transfer) }}">@csrf<button class="btn btn-sm btn-success">Setujui</button></form>
 <form class="d-inline" method="POST" action="{{ route('employe.integration.reject', $transfer) }}">@csrf<input type="hidden" name="reason" value="Stok tidak dapat dipenuhi"><button class="btn btn-sm btn-outline-danger" onclick="return confirm('Tolak permintaan ini?')">Tolak</button></form>
-@elseif($transfer->status === 'approved')
-<form class="d-inline" method="POST" action="{{ route('employe.integration.prepare', $transfer) }}">@csrf<button class="btn btn-sm btn-info">Mulai Persiapan</button></form>
-@elseif($transfer->status === 'preparing')
-<form method="POST" action="{{ route('employe.integration.ship', $transfer) }}">@csrf<button class="btn btn-sm btn-primary">Catat Pengiriman</button></form>
 @else <span class="text-muted">-</span> @endif
 </td>
 </tr>
