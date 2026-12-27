@@ -317,3 +317,46 @@ a { text-decoration:none; }
     }
     .app-shell.sidebar-mobile-open .sidebar { box-shadow: 12px 0 35px rgba(0,0,0,.18); }
 }
+
+
+/* Final sidebar behavior: keep breakpoint aligned with the original mobile drawer. */
+.sidebar { transition: width .22s ease, transform .25s ease; }
+.main-area { transition: margin-left .22s ease; }
+@media (min-width: 761px) {
+    .sidebar { transform: none !important; }
+    .app-shell.sidebar-collapsed .sidebar { width: 78px !important; padding-right: 12px !important; padding-left: 12px !important; }
+    .app-shell.sidebar-collapsed .main-area { margin-left: 78px !important; }
+    .app-shell.sidebar-collapsed .brand { justify-content: center; padding-right: 0; padding-left: 0; }
+    .app-shell.sidebar-collapsed .brand-copy,
+    .app-shell.sidebar-collapsed .sidebar-label,
+    .app-shell.sidebar-collapsed .sidebar-link span,
+    .app-shell.sidebar-collapsed .sidebar-link em,
+    .app-shell.sidebar-collapsed .sidebar-group-toggle span,
+    .app-shell.sidebar-collapsed .sidebar-chevron,
+    .app-shell.sidebar-collapsed .support-card,
+    .app-shell.sidebar-collapsed .user-meta,
+    .app-shell.sidebar-collapsed .sidebar-user form { display: none !important; }
+    .app-shell.sidebar-collapsed .sidebar-link,
+    .app-shell.sidebar-collapsed .sidebar-group-toggle { justify-content: center; gap: 0; padding-right: 0; padding-left: 0; }
+    .app-shell.sidebar-collapsed .sidebar-link > i,
+    .app-shell.sidebar-collapsed .sidebar-group-toggle > i:first-child { width: auto; margin: 0; font-size: 19px; }
+    .app-shell.sidebar-collapsed .sidebar-submenu { margin: 3px 0 8px; padding: 0; border: 0; }
+    .app-shell.sidebar-collapsed .sidebar-submenu .sidebar-link { justify-content: center; padding: 0; }
+    .app-shell.sidebar-collapsed .sidebar-submenu .sidebar-link span { display: none !important; }
+    .app-shell.sidebar-collapsed .sidebar-user { justify-content: center; padding-right: 0; padding-left: 0; }
+}
+@media (max-width: 760px) {
+    .sidebar { transform: translateX(-100%) !important; }
+    .sidebar.sidebar-open { transform: translateX(0) !important; }
+    .main-area, .app-shell.sidebar-collapsed .main-area { margin-left: 0 !important; }
+    .app-shell.sidebar-collapsed .sidebar { width: 258px !important; padding: 27px 18px 18px !important; }
+    .app-shell.sidebar-collapsed .brand-copy,
+    .app-shell.sidebar-collapsed .sidebar-label,
+    .app-shell.sidebar-collapsed .sidebar-link span,
+    .app-shell.sidebar-collapsed .sidebar-group-toggle span,
+    .app-shell.sidebar-collapsed .sidebar-chevron,
+    .app-shell.sidebar-collapsed .support-card,
+    .app-shell.sidebar-collapsed .user-meta { display: revert !important; }
+    .app-shell.sidebar-collapsed .sidebar-link,
+    .app-shell.sidebar-collapsed .sidebar-group-toggle { justify-content: flex-start; gap: 13px; padding: 0 12px; }
+}
