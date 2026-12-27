@@ -12,7 +12,7 @@
         @foreach($transfers as $transfer)
             <tr>
                 <td><small>{{ $transfer->transfer_uuid }}</small></td>
-                <td>{{ $transfer->reference ?: '-' }}</td>
+                <td>{{ $transfer->reference ?: '-' }}<small class="text-muted d-block">{{ $partners->get($transfer->provider_system)?->name ?? $transfer->provider_system }}</small></td>
                 <td>@foreach($transfer->lines as $line)<div>{{ $line->name }} <span class="text-muted">({{ ucfirst($line->item_type) }} · {{ $line->quantity }}{{ $line->serial_number ? ' · '.$line->serial_number : '' }})</span></div>@endforeach</td>
                 <td><span class="badge bg-{{ in_array($transfer->status, ['received']) ? 'success' : (in_array($transfer->status, ['rejected', 'cancelled']) ? 'danger' : 'warning') }}">{{ strtoupper(str_replace('_', ' ', $transfer->status)) }}</span></td>
                 <td><span data-order="{{ $transfer->created_at->timestamp }}">{{ $transfer->created_at->format('d/m/Y H:i') }}</span></td>
