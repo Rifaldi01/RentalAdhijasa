@@ -1,62 +1,75 @@
-# Integrasi Stok RentalAdhijasa ↔ PenjualanApp
+# Integrasi Stok Multi-Aplikasi
 
-Integrasi berjalan dua arah dengan database masing-masing. Kedua aplikasi tidak mengakses database satu sama lain. Pertukaran dilakukan melalui API dengan shared secret dan mapping UUID.
+RentalAdhijasa mendukung integrasi dua arah dengan PenjualanApp, RentalDhyas, dan RentalDnd. Semua aplikasi berkomunikasi melalui API; database setiap aplikasi tetap terpisah.
 
-## Konfigurasi RentalAdhijasa
+## Aplikasi tujuan yang didukung
 
-Tambahkan ke `.env`:
+| Kode sistem | Nama aplikasi | Keterangan |
+|---|---|---|
+| `penjualan` | PenjualanApp | Mendukung katalog Accessories, Item serial, dan pilihan divisi sumber |
+| `rentaldhyas` | RentalDhyas | Menggunakan kontrak API Rental |
+| `rentaldnd` | RentalDnd | Menggunakan kontrak API Rental |
 
-```dotenv
-STOCK_INTEGRATION_SYSTEM=rental
-STOCK_INTEGRATION_SHARED_SECRET=buat-secret-random-panjang-yang-sama-di-kedua-aplikasi
-PENJUALAN_APP_URL=https://alamat-penjualan-app.example
-```
+RentalDhyas dan RentalDnd harus menjalankan implementasi API integrasi yang kompatibel dengan kontrak RentalAdhijasa (endpoint dan format payload di bawah). Menambahkan partner di daftar Super Admin saja tidak memasang API pada server partner.
 
-PenjualanApp memakai secret yang sama dan `ADHIJASA_RENTAL_URL` yang menunjuk ke root RentalAdhijasa. Jangan commit nilai secret ke Git.
+## Konfigurasi partner dan API Key
 
-## Mapping
+1. Pada Super Admin → Integrasi Antar Aplikasi, daftarkan setiap partner dengan kode sistem yang sesuai, Base URL HTTPS, dan API Key partner.
+2. API Key yang dibuat oleh aplikasi lokal adalah key yang harus didaftarkan pada aplikasi lawan untuk mengautentikasi permintaan masuk.
+3. Isi kolom API Key Aplikasi Tujuan (`remote_api_key`) dengan key yang diterbitkan oleh aplikasi lawan untuk aplikasi lokal.
+4. Aktifkan partner dan atur izinnya, lalu gunakan fitur uji koneksi.
+5. Daftarkan identitas aplikasi pemanggil pada aplikasi penerima. Contoh: ketika RentalAdhijasa mengirim ke RentalDhyas, RentalDhyas harus mengenali pemanggil dengan kode `rentaladhijasa`.
 
-Di RentalAdhijasa, Employe membuka menu Integrasi Penjualan → Mapping Barang. Buat mapping lokal Rental untuk Accessories dan Item. Masukkan ID lokal barang PenjualanApp pada field remote ID. UUID yang dihasilkan Rental harus disalin ke mapping barang pasangannya di PenjualanApp.
+Arti izin pada konfigurasi partner:
+- `request_accessories` / `request_items`: partner boleh meminta stok dari aplikasi ini.
+- `provide_accessories` / `provide_items`: aplikasi ini boleh meminta jenis barang tersebut dari partner.
 
-- Accessories: cocokkan record Accessories pada kedua aplikasi menggunakan UUID yang sama.
-- Item: serial number harus sama di kedua aplikasi dan UUID mapping harus sama.
-- ID database lokal boleh berbeda; API memvalidasi UUID, remote ID, tipe barang, dan serial number.
+Jangan menyimpan API Key atau shared secret di Git. Gunakan HTTPS dan key unik untuk setiap pasangan aplikasi.
 
-## Alur dua arah
+## Form permintaan stok
 
-**Rental meminta dari PenjualanApp**
-1. Employe Rental membuat permintaan.
-2. PenjualanApp menerima dan menyetujui permintaan.
-3. PenjualanApp menyiapkan dan mengirim barang; stok Accessories berkurang dan Item ditandai eksternal.
-4. Rental mengonfirmasi penerimaan; stok Accessories bertambah dan Item tersedia di Rental.
-5. Jika dikembalikan, Rental mencatat retur; stok Rental berkurang dan PenjualanApp memulihkan stoknya.
+- Pilih aplikasi tujuan terlebih dahulu.
+- Jika tujuan adalah PenjualanApp, pilih divisi sumber sebelum memilih barang. Semua baris dalam satu permintaan harus berasal dari divisi PenjualanApp yang sama.
+- Jika tujuan RentalDhyas atau RentalDnd, katalog ditampilkan tanpa filter divisi.
+- Accessories menggunakan mapping UUID per partner.
+- Item diidentifikasi menggunakan nomor seri dan selalu satu unit per nomor seri.
 
-**PenjualanApp meminta dari Rental**
-1. Gudang PenjualanApp membuat permintaan.
-2. Rental menerima, menyetujui, menyiapkan, dan mengirim.
-3. Saat dikirim, stok Accessories Rental berkurang dan Item ditandai eksternal.
-4. PenjualanApp mengonfirmasi penerimaan; stok Accessories bertambah dan Item menjadi tersedia di PenjualanApp.
-5. Jika dikembalikan, PenjualanApp mencatat retur; stok PenjualanApp berkurang dan Rental memulihkan stoknya.
+Mapping antar-aplikasi dipisahkan berdasarkan `remote_system`; mapping satu partner tidak digunakan untuk partner lain.
 
-Mutasi stok dilakukan dalam transaksi database dengan row lock dan penanda waktu agar tidak terproses dua kali. Item memakai flag `items.is_external` di RentalAdhijasa; PenjualanApp memakai `items.is_external` dan `item_ins.is_external`. Flag tersebut mencegah Item yang sedang berada di aplikasi lain dipakai bersamaan dalam daftar ketersediaan dan permintaan internal.
+## Alur transfer
 
-## API
+1. Peminta mengambil katalog dari aplikasi tujuan.
+2. Permintaan dikirim ke API partner dengan UUID transfer yang idempotent.
+3. Penyedia menerima, memvalidasi mapping/ketersediaan, lalu memproses persetujuan dan pengiriman.
+4. Penerima mengonfirmasi barang diterima.
+5. Status dan permintaan retur disinkronkan kembali ke aplikasi asal.
+6. Stok hanya berubah pada tahapan yang ditentukan oleh alur pengiriman/penerimaan dan dilindungi transaksi, row lock, serta penanda mutasi agar tidak terproses dua kali.
 
-Semua endpoint memakai header `X-Integration-Key`:
+## Kontrak API v1
 
-- `POST /api/integration/v1/transfers`
-- `PATCH /api/integration/v1/transfers/{transfer_uuid}/status`
+Semua endpoint memerlukan header `X-Integration-Key`.
 
-UUID transfer idempotent: retry dengan UUID dan payload yang sama tidak membuat transfer duplikat; UUID sama dengan payload berbeda ditolak. Callback status menerima hanya transisi yang sah sesuai arah transfer.
+| Endpoint | Fungsi |
+|---|---|
+| `GET /api/integration/v1/catalog` | Mengambil katalog stok; sistem Rental mengembalikan `system: rental`, Accessories, Item, dan `mapping_accessories` |
+| `POST /api/integration/v1/mappings` | Menyinkronkan mapping Accessories atau Item |
+| `POST /api/integration/v1/transfers` | Mengirim permintaan transfer |
+| `PATCH /api/integration/v1/transfers/{transfer_uuid}/status` | Menyinkronkan status transfer |
 
-## Migrasi dan pengujian
+Untuk permintaan menuju aplikasi Rental, payload menggunakan `provider_system: rental`; `requester_system` harus sama dengan kode partner yang terautentikasi pada aplikasi penerima. Untuk permintaan menuju PenjualanApp, gunakan `provider_system: penjualan` dan sertakan `source_division_id`.
 
-Backup database sebelum deploy. Jalankan migrasi normal pada kedua aplikasi:
+UUID transfer yang sama dengan payload identik aman untuk retry; UUID sama dengan payload berbeda ditolak. API hanya menerima transisi status yang sah.
+
+## Migrasi dan deployment
+
+Backup database sebelum deployment. Jalankan migrasi normal pada database masing-masing:
 
 ```bash
 php artisan migrate --force
 php artisan route:list
 php artisan test
+npm ci
+npm run build
 ```
 
-Jangan gunakan `migrate:fresh` pada database berisi data. GitHub Actions pada MySQL 8 telah lulus: Composer install, seluruh migrasi, tes API dan mutasi stok dua arah, serta PHP syntax check. Uji live antar-server dengan URL, secret, mapping, dan data staging tetap wajib sebelum merge/produksi.
+Jangan gunakan `migrate:fresh` pada database berisi data. Setelah kedua aplikasi terpasang, lakukan uji koneksi, mapping Accessories, transfer Item dengan nomor seri, approval, penerimaan, retur, dan retry sinkronisasi menggunakan data staging sebelum produksi.
