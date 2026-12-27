@@ -26,6 +26,11 @@ class IntegrationMappingApiController extends Controller
             'serial_number' => ['nullable', 'string', 'max:100'],
         ]);
 
+        if ($partner) {
+            $permission = $data['item_type'] === 'accessory' ? 'request_accessories' : 'request_items';
+            abort_unless($partner->allows($permission), 403, 'Integration partner is not allowed to map this item type.');
+        }
+
         return DB::transaction(function () use ($data, $remoteSystem) {
             if ($data['item_type'] === 'accessory') {
                 abort_unless(Accessories::whereKey($data['local_item_id'])->exists(), 422, 'Accessories Rental tidak ditemukan.');
