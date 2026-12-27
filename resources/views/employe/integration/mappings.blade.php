@@ -11,7 +11,7 @@
 <div class="row"><div class="col-lg-8">
     <div class="card"><div class="card-header"><strong>Hubungkan Accessories</strong></div><div class="card-body">
         <form method="POST" action="{{ route('employe.integration.mapping.accessory.store') }}">@csrf
-            <div class="mb-3"><label class="form-label">Aplikasi Tujuan</label><select id="mapping-target-app" class="form-select" required><option value="">Pilih aplikasi tujuan</option><option value="penjualan">PenjualanApp</option></select></div>
+            <div class="mb-3"><label class="form-label">Aplikasi Tujuan</label><select id="mapping-target-app" class="form-select select2" required><option value="">Pilih aplikasi tujuan</option><option value="penjualan">PenjualanApp</option></select></div>
             <div class="mb-3" id="mapping-division-wrap" style="display:none"><label class="form-label">Divisi PenjualanApp</label><select id="mapping-division" class="form-select select2" data-placeholder="Pilih divisi"><option value="">Pilih divisi</option>@foreach($remoteDivisions as $division)<option value="{{ $division['id'] }}">{{ $division['name'] }}</option>@endforeach</select></div>
             <div class="mb-3"><label class="form-label">Accessories RentalAdhijasa (Aplikasi Ini)</label><select name="accessories_id" id="mapping-local-accessory" class="form-select select2" data-placeholder="Cari Accessories RentalAdhijasa" required><option value="">Cari Accessories RentalAdhijasa</option>@foreach($accessories as $accessory)<option value="{{ $accessory->id }}" @selected(old('accessories_id') == $accessory->id)>{{ $accessory->name }}</option>@endforeach</select></div>
             <div class="mb-3" id="mapping-remote-wrap" style="display:none"><label class="form-label">Accessories PenjualanApp (Aplikasi Tujuan)</label><select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" data-placeholder="Pilih Accessories PenjualanApp"><option value="">Pilih barang</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" data-division="{{ $item['division_id'] }}">{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select></div>
@@ -75,11 +75,18 @@
             refreshCatalog();
         };
 
-        // Aplikasi tujuan adalah native select; divisi memakai Select2.
-        target.addEventListener('change', resetDivision);
+        // Kedua dropdown dapat diinisialisasi oleh Select2 dari layout.
+        // Gunakan event jQuery agar perubahan pilihan Select2 selalu tertangkap.
         if (hasSelect2()) {
-            window.jQuery(division).off('change.mappingCatalog').on('change.mappingCatalog', refreshCatalog);
+            window.jQuery(target)
+                .off('change.mappingCatalog')
+                .on('change.mappingCatalog', resetDivision);
+
+            window.jQuery(division)
+                .off('change.mappingCatalog')
+                .on('change.mappingCatalog', refreshCatalog);
         } else {
+            target.addEventListener('change', resetDivision);
             division.addEventListener('change', refreshCatalog);
         }
 
