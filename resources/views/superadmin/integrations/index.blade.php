@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.master')
 
 @section('title', 'Integrasi Antar Aplikasi')
 @section('breadcrumb', 'Integrasi Antar Aplikasi')
