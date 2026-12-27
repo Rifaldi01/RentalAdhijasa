@@ -115,7 +115,7 @@ class IntegrationPartnerController extends Controller
             $integration->update(['last_connected_at' => now()]);
 
             return back()->with('success', 'Koneksi ke '.$integration->name.' berhasil. API katalog kompatibel.');
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
 
             return back()->with('error', 'Koneksi gagal. Periksa Base URL, API Key, dan ketersediaan server tujuan.');
