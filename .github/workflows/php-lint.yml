@@ -48,7 +48,7 @@ jobs:
       - name: PHP syntax check (before application setup)
         run: find app bootstrap config database routes tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+        run: composer update laravel-notification-channels/webpush pusher/pusher-php-server --with-dependencies --no-interaction --prefer-dist --no-progress
       - name: Prepare test environment
         run: |
           printf "APP_NAME=RentalAdhijasa\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\n" > .env
