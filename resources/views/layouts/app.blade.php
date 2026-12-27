@@ -79,7 +79,9 @@
                             @if(auth()->user()->hasRole('superAdmin'))
                                 <a href="{{ route('superadmin.users.index') }}" class="sidebar-link {{ request()->routeIs('superadmin.users.*') ? 'active' : '' }}"><i class="bi bi-person-gear"></i><span>Manajemen Pengguna</span></a>
                             @endif
-                            <a href="{{ route('superadmin.integrations.index') }}" class="sidebar-link {{ request()->routeIs('superadmin.integrations.*') ? 'active' : '' }}"><i class="bi bi-plug"></i><span>Integrasi Antar Aplikasi</span></a>
+                            @if(auth()->user()->hasRole('superAdmin'))
+                                <a href="{{ route('superadmin.integrations.index') }}" class="sidebar-link {{ request()->routeIs('superadmin.integrations.*') ? 'active' : '' }}"><i class="bi bi-plug"></i><span>Integrasi Antar Aplikasi</span></a>
+                            @endif
                         </div>
                     </details>
                 @endif
