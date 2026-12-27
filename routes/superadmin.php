@@ -23,7 +23,7 @@ use App\Http\Controllers\SuperAdmin\IntegrationPartnerController;
 
 Route::group(['middleware' => ['auth:web', 'role:superAdmin'], 'prefix' => 'superadmin'], function () {
     Route::get('/', [DashboardController::class, 'index']);
-    Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('superadmin.dashboard');
 
     Route::get('/integrations', [IntegrationPartnerController::class, 'index'])->name('superadmin.integrations.index');
     Route::post('/integrations', [IntegrationPartnerController::class, 'store'])->name('superadmin.integrations.store');
