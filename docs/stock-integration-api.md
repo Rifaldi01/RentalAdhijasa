@@ -68,7 +68,7 @@ Backup database sebelum deployment. Jalankan migrasi normal pada database masing
 php artisan migrate --force
 php artisan route:list
 php artisan test
-npm ci
+npm install
 npm run build
 ```
 
