@@ -106,7 +106,7 @@
                 <ul class="dropdown-menu dropdown-menu-end">
 
                     <li>
-                        <a class="dropdown-item d-flex align-items-center" href="{{route('profile.edit.edit', Auth::user()->id)}}">
+                        <a class="dropdown-item d-flex align-items-center" href="{{route('profile.self.edit')}}">
                             <i class="bx bx-user fs-5"></i><span>Edit Profile</span></a>
                     </li>
                     <li>
