@@ -3,7 +3,7 @@
 Install the Web Push package after pulling this branch:
 
 \`\`\`bash
-composer update laravel-notification-channels/webpush
+composer update laravel-notification-channels/webpush pusher/pusher-php-server
 \`\`\`
 
 Generate one VAPID key pair for this application environment:
