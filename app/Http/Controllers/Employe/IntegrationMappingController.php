@@ -68,6 +68,7 @@ class IntegrationMappingController extends Controller
     public function storeAccessory(Request $request)
     {
         $allowedTargets = IntegrationPartner::where('is_active', true)->whereIn('system_code', ['penjualan', 'rentaldhyas', 'rentaldnd'])->pluck('system_code')->all();
+        if (!in_array('penjualan', $allowedTargets, true) && config('services.stock_integration.penjualan_url')) $allowedTargets[] = 'penjualan';
         $data = $request->validate([
             'target_system' => ['required', Rule::in($allowedTargets)],
             'accessories_id' => ['required', 'integer', 'exists:accessories,id'],
@@ -101,6 +102,7 @@ class IntegrationMappingController extends Controller
     public function storeItem(Request $request)
     {
         $allowedTargets = IntegrationPartner::where('is_active', true)->whereIn('system_code', ['penjualan', 'rentaldhyas', 'rentaldnd'])->pluck('system_code')->all();
+        if (!in_array('penjualan', $allowedTargets, true) && config('services.stock_integration.penjualan_url')) $allowedTargets[] = 'penjualan';
         $data = $request->validate([
             'target_system' => ['required', Rule::in($allowedTargets)],
             'item_id' => ['required', 'integer', 'exists:items,id'],
