@@ -4,7 +4,7 @@
 <div class="mb-3"><h4 class="mb-1">Permintaan dari PenjualanApp</h4><p class="text-muted mb-0">Tinjau permintaan stok yang masuk dari sistem Penjualan.</p></div>
 <div class="card"><div class="card-body"><div class="table-responsive"><table id="integrationTransfersTable" class="table table-striped table-hover align-middle w-100">
 <thead><tr><th>Referensi</th><th>Barang</th><th>Catatan</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody>
-@forelse($transfers as $transfer)
+@foreach($transfers as $transfer)
 <tr>
 <td>{{ $transfer->reference ?: $transfer->transfer_uuid }}</td>
 <td>@foreach($transfer->lines as $line)<div>{{ $line->name }} <small class="text-muted">({{ ucfirst($line->item_type) }} · {{ $line->quantity }}{{ $line->serial_number ? ' · '.$line->serial_number : '' }})</small></div>@endforeach</td>
@@ -23,7 +23,7 @@
 @else <span class="text-muted">-</span> @endif
 </td>
 </tr>
-@empty <tr><td colspan="6" class="text-center text-muted py-4">Belum ada permintaan masuk dari PenjualanApp.</td></tr> @endforelse
+@endforeach
 </tbody></table></div></div></div>
 
 @push('js')
