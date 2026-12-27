@@ -171,7 +171,10 @@ class IntegrationTransferController extends Controller
 
     public function retrySync(IntegrationTransfer $transfer)
     {
-        abort_unless((int) $transfer->requested_by === (int) auth()->id() || auth()->user()->hasRole('super admin'), 403);
+        $canRetry = $transfer->direction === 'incoming'
+            ? auth()->user()->hasRole('employe')
+            : ((int) $transfer->requested_by === (int) auth()->id() || auth()->user()->hasRole('employe'));
+        abort_unless($canRetry, 403);
 
         if ($transfer->direction === 'outgoing' && in_array($transfer->status, ['sync_pending', 'pending'], true)
             && data_get($transfer->metadata, 'sync_error')) {
