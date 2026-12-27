@@ -1,7 +1,7 @@
 @extends('layouts.master')
-@section('title', 'Permintaan dari Penjualan')
+@section('title', 'Permintaan dari Aplikasi Lain')
 @section('content')
-<div class="mb-3"><h4 class="mb-1">Permintaan dari PenjualanApp</h4><p class="text-muted mb-0">Tinjau permintaan stok yang masuk dari sistem Penjualan.</p></div>
+<div class="mb-3"><h4 class="mb-1">Permintaan dari Aplikasi Lain</h4><p class="text-muted mb-0">Tinjau permintaan stok yang masuk dari partner integrasi.</p></div>
 <div class="card"><div class="card-body"><div class="table-responsive"><table id="integrationTransfersTable" class="table table-striped table-hover align-middle w-100">
 <thead><tr><th>Referensi</th><th>Barang</th><th>Catatan</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody>
 @foreach($transfers as $transfer)
@@ -42,7 +42,7 @@ $(function () {
                 info: 'Menampilkan _START_–_END_ dari _TOTAL_ data',
                 infoEmpty: 'Tidak ada data',
                 zeroRecords: 'Data tidak ditemukan',
-                emptyTable: 'Belum ada permintaan masuk dari PenjualanApp.',
+                emptyTable: 'Belum ada permintaan masuk dari aplikasi lain.',
                 paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
             },
             columnDefs: [{ targets: 5, orderable: false, searchable: false }]
