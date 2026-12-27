@@ -29,6 +29,7 @@ class IntegrationPartnerController extends Controller
         $data = $request->validate([
             'system_code' => ['required', 'string', Rule::in(array_keys(self::SYSTEMS)), 'unique:integration_partners,system_code'],
             'base_url' => ['nullable', 'url', 'max:500'],
+            'remote_api_key' => ['nullable', 'string', 'max:500'],
             'is_active' => ['nullable', 'boolean'],
             'can_request_accessories' => ['nullable', 'boolean'],
             'can_request_items' => ['nullable', 'boolean'],
@@ -40,8 +41,9 @@ class IntegrationPartnerController extends Controller
         $partner = IntegrationPartner::create([
             'system_code' => $data['system_code'],
             'name' => self::SYSTEMS[$data['system_code']],
-            'base_url' => $data['base_url'] ?? null,
+            'base_url' => isset($data['base_url']) ? rtrim($data['base_url'], '/') : null,
             'api_key' => $plainKey,
+            'remote_api_key' => $data['remote_api_key'] ?? null,
             'api_key_hash' => hash('sha256', $plainKey),
             'is_active' => (bool) ($data['is_active'] ?? false),
             'permissions' => $this->permissions($data),
@@ -63,11 +65,15 @@ class IntegrationPartnerController extends Controller
             'can_provide_items' => ['nullable', 'boolean'],
         ]);
 
-        $integration->update([
-            'base_url' => $data['base_url'] ?? null,
+        $changes = [
+            'base_url' => isset($data['base_url']) ? rtrim($data['base_url'], '/') : null,
             'is_active' => (bool) ($data['is_active'] ?? false),
             'permissions' => $this->permissions($data),
-        ]);
+        ];
+        if (!empty($data['remote_api_key'])) {
+            $changes['remote_api_key'] = $data['remote_api_key'];
+        }
+        $integration->update($changes);
 
         return back()->with('success', 'Pengaturan koneksi ' . $integration->name . ' diperbarui.');
     }
