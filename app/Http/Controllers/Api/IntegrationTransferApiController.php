@@ -274,7 +274,7 @@ class IntegrationTransferApiController extends Controller
 
         $transfer = $result['transfer'];
         if ($result['changed']) {
-            event(new \App\Events\\IntegrationTransferUpdated($transfer));
+            event(new \App\Events\IntegrationTransferUpdated($transfer));
         }
 
         return response()->json([
