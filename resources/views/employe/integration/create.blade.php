@@ -229,6 +229,21 @@ document.addEventListener('DOMContentLoaded', function () {
         if (event.target.matches('.catalog-item')) updateRow(event.target.closest('.integration-line'));
     });
 
+    // Select2 mengirim event melalui jQuery. Sinkronkan juga field hidden ketika
+    // pilihan berubah dan sekali lagi tepat sebelum browser mengirim form.
+    if (window.jQuery) {
+        window.jQuery(wrapper).on('select2:select select2:clear', '.catalog-item', function () {
+            updateRow(this.closest('.integration-line'));
+        });
+    }
+
+    const requestForm = wrapper.closest('form');
+    requestForm.addEventListener('submit', function () {
+        wrapper.querySelectorAll('.integration-line').forEach(function (row) {
+            updateRow(row);
+        });
+    });
+
     addButton.addEventListener('click', function () {
         const clone = wrapper.querySelector('.integration-line').cloneNode(true);
         // Hilangkan markup Select2 hasil clone agar setiap baris memiliki instance baru.
