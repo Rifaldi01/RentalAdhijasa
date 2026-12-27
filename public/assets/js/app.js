@@ -1,8 +1,13 @@
 $(function() {
 	"use strict";
-	new PerfectScrollbar(".app-container"),
-	new PerfectScrollbar(".header-message-list"),
-	new PerfectScrollbar(".header-notifications-list"),
+
+    [".app-container", ".header-message-list", ".header-notifications-list"].forEach(function (selector) {
+        var element = document.querySelector(selector);
+        if (element && typeof PerfectScrollbar !== "undefined") {
+            new PerfectScrollbar(element);
+        }
+    });
+
 
 
 	    $(".mobile-search-icon").on("click", function() {
