@@ -221,7 +221,7 @@ class IntegrationTransferApiController extends Controller
             }
 
             $outgoingTransitions = [
-                'pending' => ['approved', 'rejected', 'cancelled'],
+                'pending' => ['approved', 'shipped', 'rejected', 'cancelled'],
                 'approved' => ['preparing', 'cancelled'],
                 'preparing' => ['shipped', 'cancelled'],
                 'return_requested' => ['return_accepted'],
@@ -260,7 +260,7 @@ class IntegrationTransferApiController extends Controller
 
             $updates = ['status' => $data['status']];
             if ($transfer->stock_returned_at) $updates['stock_returned_at'] = $transfer->stock_returned_at;
-            if ($data['status'] === 'approved') $updates['approved_at'] = now();
+            if (in_array($data['status'], ['approved', 'shipped'], true)) $updates['approved_at'] = now();
             if ($data['status'] === 'shipped') $updates['shipped_at'] = now();
             if ($data['status'] === 'received') $updates['received_at'] = now();
             if (in_array($data['status'], ['return_requested', 'return_accepted', 'returned'], true)) $updates['returned_at'] = $data['status'] === 'return_accepted' ? now() : ($transfer->returned_at ?? null);
