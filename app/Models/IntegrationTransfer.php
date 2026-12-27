@@ -76,7 +76,7 @@ class IntegrationTransfer extends Model
                     \App\Support\IntegrationPush::send(
                         \App\Models\User::whereKey($transfer->requested_by)->get(),
                         $approved ? 'Permintaan barang disetujui' : 'Permintaan barang ditolak',
-                        $approved ? 'Permintaan barang Anda telah diproses oleh RentalAdhijasa.' : 'Permintaan barang Anda ditolak oleh RentalAdhijasa.',
+                        $approved ? 'Permintaan barang Anda telah disetujui oleh RentalAdhijasa.' : 'Permintaan barang Anda ditolak oleh RentalAdhijasa.',
                         route('employe.integration.outgoing'),
                         'rental-result-'.$transfer->transfer_uuid
                     );
