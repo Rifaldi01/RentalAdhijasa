@@ -28,71 +28,113 @@
     </div></div>
 </div></div>
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const local = document.getElementById('mapping-local-accessory');
-    const remote = document.getElementById('mapping-remote-accessory');
-    const output = document.getElementById('mapping-suggestion');
-    const target = document.getElementById('mapping-target-app');
-    const division = document.getElementById('mapping-division');
-    const divisionWrap = document.getElementById('mapping-division-wrap');
-    const remoteWrap = document.getElementById('mapping-remote-wrap');
-    if (!local || !remote || !output || !target || !division) return;
+(function () {
+    function initMappingSelectors() {
+        const local = document.getElementById('mapping-local-accessory');
+        const remote = document.getElementById('mapping-remote-accessory');
+        const output = document.getElementById('mapping-suggestion');
+        const target = document.getElementById('mapping-target-app');
+        const division = document.getElementById('mapping-division');
+        const divisionWrap = document.getElementById('mapping-division-wrap');
+        const remoteWrap = document.getElementById('mapping-remote-wrap');
 
-    const refreshCatalog = function () {
-        const isPenjualan = target.value === 'penjualan';
-        const divisionSelected = !!division.value;
-        const enabled = isPenjualan && divisionSelected;
-        divisionWrap.style.display = isPenjualan ? '' : 'none';
-        division.required = isPenjualan;
-        remoteWrap.style.display = enabled ? '' : 'none';
-        remote.required = enabled;
-        Array.from(remote.options).forEach(option => {
-            if (!option.value) return;
-            option.disabled = !enabled || option.dataset.division !== division.value;
-        });
-        remote.value = '';
-        output.textContent = '';
-        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
-            window.jQuery(remote).trigger('change.select2');
-            window.jQuery(division).trigger('change.select2');
-        }
-    };
-    target.addEventListener('change', function () { division.value = ''; refreshCatalog(); });
-    division.addEventListener('change', refreshCatalog);
-    refreshCatalog();
+        if (!local || !remote || !output || !target || !division || !divisionWrap || !remoteWrap) return;
+        if (target.dataset.mappingInitialized === '1') return;
+        target.dataset.mappingInitialized = '1';
 
-    const normalize = value => (value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-    const score = (left, right) => {
-        const a = normalize(left).split(' ').filter(Boolean);
-        const b = new Set(normalize(right).split(' ').filter(Boolean));
-        if (!a.length || !b.size) return 0;
-        return a.filter(token => b.has(token)).length / Math.max(a.length, b.size);
-    };
-    local.addEventListener('change', function () {
-        const selected = local.options[local.selectedIndex];
-        if (!selected || !selected.value) { output.textContent = ''; return; }
-        let best = null, bestScore = 0;
-        Array.from(remote.options).forEach(option => {
-            if (!option.value || option.disabled) return;
-            const current = score(selected.textContent, option.textContent);
-            if (current > bestScore) { best = option; bestScore = current; }
-        });
-        if (best && bestScore >= 0.5) {
-            output.textContent = 'Saran kecocokan (' + Math.round(bestScore * 100) + '%): ';
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'btn btn-sm btn-link p-0 align-baseline';
-            button.textContent = best.textContent.trim();
-            button.addEventListener('click', function () {
-                remote.value = best.value;
-                if (window.jQuery) window.jQuery(remote).trigger('change');
-                else remote.dispatchEvent(new Event('change', { bubbles: true }));
+        const hasSelect2 = () => !!(window.jQuery && window.jQuery.fn && window.jQuery.fn.select2);
+        const refreshCatalog = function () {
+            const isPenjualan = target.value.trim().toLowerCase() === 'penjualan';
+            const divisionSelected = isPenjualan && division.value !== '';
+            const enabled = isPenjualan && divisionSelected;
+
+            divisionWrap.style.display = isPenjualan ? '' : 'none';
+            division.required = isPenjualan;
+            remoteWrap.style.display = enabled ? '' : 'none';
+            remote.required = enabled;
+
+            Array.from(remote.options).forEach(option => {
+                if (!option.value) return;
+                option.disabled = !enabled || option.dataset.division !== division.value;
             });
-            output.appendChild(button);
+
+            if (!enabled) remote.value = '';
+            output.textContent = '';
+
+            if (hasSelect2()) {
+                window.jQuery(remote).trigger('change.select2');
+                window.jQuery(division).trigger('change.select2');
+            }
+        };
+
+        const resetDivision = function () {
+            division.value = '';
+            if (hasSelect2()) {
+                window.jQuery(division).val('').trigger('change.select2');
+            }
+            refreshCatalog();
+        };
+
+        // Aplikasi tujuan adalah native select; divisi memakai Select2.
+        target.addEventListener('change', resetDivision);
+        if (hasSelect2()) {
+            window.jQuery(division).off('change.mappingCatalog').on('change.mappingCatalog', refreshCatalog);
         } else {
-            output.textContent = 'Belum ditemukan pasangan yang cukup mirip. Silakan pilih secara manual.';
+            division.addEventListener('change', refreshCatalog);
         }
-    });
-});
+
+        refreshCatalog();
+
+        const normalize = value => (value || '').toLowerCase().normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+        const score = (left, right) => {
+            const a = normalize(left).split(' ').filter(Boolean);
+            const b = new Set(normalize(right).split(' ').filter(Boolean));
+            if (!a.length || !b.size) return 0;
+            return a.filter(token => b.has(token)).length / Math.max(a.length, b.size);
+        };
+
+        local.addEventListener('change', function () {
+            const selected = local.options[local.selectedIndex];
+            if (!selected || !selected.value) {
+                output.textContent = '';
+                return;
+            }
+
+            let best = null;
+            let bestScore = 0;
+            Array.from(remote.options).forEach(option => {
+                if (!option.value || option.disabled) return;
+                const currentScore = score(selected.textContent, option.textContent);
+                if (currentScore > bestScore) {
+                    best = option;
+                    bestScore = currentScore;
+                }
+            });
+
+            if (best && bestScore >= 0.5) {
+                output.textContent = 'Saran kecocokan (' + Math.round(bestScore * 100) + '%): ';
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-sm btn-link p-0 align-baseline';
+                button.textContent = best.textContent.trim();
+                button.addEventListener('click', function () {
+                    remote.value = best.value;
+                    if (hasSelect2()) window.jQuery(remote).trigger('change');
+                    else remote.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+                output.appendChild(button);
+            } else {
+                output.textContent = 'Belum ditemukan pasangan yang cukup mirip. Silakan pilih secara manual.';
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initMappingSelectors, { once: true });
+    } else {
+        initMappingSelectors();
+    }
+})();
 </script>
 @endsection
