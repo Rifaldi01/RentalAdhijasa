@@ -112,10 +112,13 @@ class IntegrationTransferApiController extends Controller
                 $line['item_id'] = $item->id;
                 $line['accessories_id'] = null;
             } else {
+                // For a Penjualan -> Rental request, remote_item_id comes from
+                // Rental's catalog and therefore contains the local Rental accessories_id.
+                // remote_accessories_id is the ID in PenjualanApp and must not be used here.
                 $mapping = IntegrationAccessoryMapping::query()
                     ->where('integration_uuid', $line['integration_uuid'])
                     ->where('remote_system', $data['requester_system'])
-                    ->where('remote_accessories_id', $line['remote_item_id'])
+                    ->where('accessories_id', $line['remote_item_id'])
                     ->first();
 
                 if (!$mapping) {
