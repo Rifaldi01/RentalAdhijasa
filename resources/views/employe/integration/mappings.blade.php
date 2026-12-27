@@ -15,7 +15,7 @@
 </style>
 <div class="container-fluid mapping-page">
     <div class="mapping-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div><div class="small text-uppercase fw-bold mb-2" style="color:#6b5aa6">Integrasi antar aplikasi</div><h3 class="fw-bold mb-1">Mapping Accessories</h3><p class="text-muted mb-0">Hubungkan accessories RentalAdhijasa dengan pasangan barang di PenjualanApp.</p></div>
+        <div><div class="small text-uppercase fw-bold mb-2" style="color:#6b5aa6">Integrasi antar aplikasi</div><h3 class="fw-bold mb-1">Mapping Accessories</h3><p class="text-muted mb-0">Hubungkan Accessories RentalAdhijasa dengan pasangan barang pada aplikasi tujuan.</p></div>
         <a href="{{ route('employe.integration.mapping') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Kembali</a>
     </div>
     @if($errors->any())<div class="alert alert-danger border-0 shadow-sm"><i class="fas fa-exclamation-circle me-1"></i> {{ $errors->first() }}</div>@endif
@@ -28,7 +28,7 @@
                 <div class="card-body">
                     <form method="POST" action="{{ route('employe.integration.mapping.accessory.store') }}">@csrf
                         <div class="mapping-step mb-4">
-                            <span class="mapping-step-number">1</span><div class="flex-grow-1"><label class="form-label" for="mapping-target-app">Aplikasi tujuan</label><select id="mapping-target-app" class="form-select select2" required><option value="">Pilih aplikasi tujuan</option><option value="penjualan">PenjualanApp</option></select><small class="text-muted">Pilih sistem yang akan dihubungkan.</small></div>
+                            <span class="mapping-step-number">1</span><div class="flex-grow-1"><label class="form-label" for="mapping-target-app">Aplikasi tujuan</label><select id="mapping-target-app" name="target_system" class="form-select select2" required><option value="">Pilih aplikasi tujuan</option>@foreach($partners as $partner)<option value="{{ $partner->system_code }}" @selected($selectedTarget === $partner->system_code)>{{ $partner->name }}</option>@endforeach</select><small class="text-muted">Pilih sistem yang akan dihubungkan.</small></div>
                         </div>
                         <div class="mapping-step mb-4" id="mapping-division-wrap" style="display:none">
                             <span class="mapping-step-number">2</span><div class="flex-grow-1"><label class="form-label" for="mapping-division">Divisi PenjualanApp</label><select id="mapping-division" class="form-select select2" data-placeholder="Pilih divisi"><option value="">Pilih divisi</option>@foreach($remoteDivisions as $division)<option value="{{ $division['id'] }}">{{ $division['name'] }}</option>@endforeach</select><small class="text-muted">Pilih divisi pemilik accessories di PenjualanApp.</small></div>
@@ -37,7 +37,7 @@
                             <span class="mapping-step-number">3</span><div class="flex-grow-1"><label class="form-label" for="mapping-local-accessory">Barang di RentalAdhijasa</label><select name="accessories_id" id="mapping-local-accessory" class="form-select select2" data-placeholder="Cari Accessories RentalAdhijasa" required><option value="">Cari Accessories RentalAdhijasa</option>@foreach($accessories as $accessory)<option value="{{ $accessory->id }}" @selected(old('accessories_id') == $accessory->id)>{{ $accessory->name }}</option>@endforeach</select><small class="text-muted">Pilih barang yang akan dipasangkan dari katalog RentalAdhijasa.</small></div>
                         </div>
                         <div class="mapping-step mb-4" id="mapping-remote-wrap" style="display:none">
-                            <span class="mapping-step-number">4</span><div class="flex-grow-1"><label class="form-label" for="mapping-remote-accessory">Barang pasangan di PenjualanApp</label><select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" data-placeholder="Pilih Accessories PenjualanApp"><option value="">Pilih barang</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" data-division="{{ $item['division_id'] }}">{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select><small class="text-muted">Daftar otomatis difilter sesuai divisi yang dipilih.</small></div>
+                            <span class="mapping-step-number">4</span><div class="flex-grow-1"><label class="form-label" for="mapping-remote-accessory">Barang pasangan di aplikasi tujuan</label><select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" data-placeholder="Pilih Accessories aplikasi tujuan"><option value="">Pilih barang</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" data-division="{{ $item['division_id'] }}">{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select><small class="text-muted">Untuk PenjualanApp, daftar difilter sesuai divisi yang dipilih.</small></div>
                         </div>
                         <div class="mapping-help small mb-3"><i class="fas fa-info-circle text-primary me-1"></i> Mapping hanya menghubungkan identitas barang. Proses ini <strong>tidak mengubah stok</strong>.</div>
                         <div id="mapping-suggestion" class="small text-primary mb-3" aria-live="polite"></div>
@@ -56,7 +56,7 @@
         </div>
         <div class="col-12">
             <div class="card mapping-panel"><div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><div><h5 class="fw-bold mb-0">Mapping tersimpan</h5><small class="text-muted">Daftar pasangan barang yang sudah terhubung.</small></div><span class="badge bg-light text-dark border">{{ $accessoryMappings->total() }} mapping</span></div>
-                <div class="card-body p-0"><div class="table-responsive"><table id="savedAccessoryMappings" class="table table-hover align-middle mb-0"><thead><tr><th class="ps-3">Accessories RentalAdhijasa</th><th>Accessories PenjualanApp</th><th>UUID Integrasi</th><th class="text-end pe-3">Aksi</th></tr></thead><tbody>
+                <div class="card-body p-0"><div class="table-responsive"><table id="savedAccessoryMappings" class="table table-hover align-middle mb-0"><thead><tr><th class="ps-3">Accessories RentalAdhijasa</th><th>Accessories Aplikasi Tujuan</th><th>UUID Integrasi</th><th class="text-end pe-3">Aksi</th></tr></thead><tbody>
                     @forelse($accessoryMappings as $mapping)
                         @php($remoteMatch = collect($remoteAccessories)->firstWhere('remote_item_id', $mapping->remote_accessories_id))
                         <tr><td class="ps-3 fw-semibold">{{ $mapping->accessory?->name ?? 'Barang tidak tersedia' }}</td><td>{{ $remoteMatch['name'] ?? 'ID '.$mapping->remote_accessories_id }}</td><td><span class="mapping-uuid">{{ $mapping->integration_uuid }}</span></td><td class="text-end pe-3"><form method="POST" action="{{ route('employe.integration.mapping.accessory.destroy', $mapping) }}" onsubmit="return confirm('Hapus mapping ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash-alt me-1"></i> Hapus</button></form></td></tr>
@@ -86,8 +86,8 @@
         const originalRemoteOptions = Array.from(remote.options).map(option => option.cloneNode(true));
         const refreshCatalog = function () {
             const isPenjualan = target.value.trim().toLowerCase() === 'penjualan';
-            const divisionSelected = isPenjualan && division.value !== '';
-            const enabled = isPenjualan && divisionSelected;
+            const divisionSelected = !isPenjualan || division.value !== '';
+            const enabled = target.value !== '' && divisionSelected;
 
             divisionWrap.style.display = isPenjualan ? '' : 'none';
             division.required = isPenjualan;
@@ -97,7 +97,7 @@
             // Hanya tampilkan placeholder sebelum divisi dipilih, lalu tampilkan
             // accessories milik divisi tersebut saja (termasuk hasil pencarian Select2).
             const visibleOptions = originalRemoteOptions.filter(option =>
-                !option.value || (enabled && option.dataset.division === division.value)
+                !option.value || (enabled && (!isPenjualan || option.dataset.division === division.value))
             );
             remote.replaceChildren(...visibleOptions.map(option => option.cloneNode(true)));
             remote.value = '';
@@ -110,12 +110,11 @@
         };
 
         const resetDivision = function () {
-            if (hasSelect2()) {
-                window.jQuery(division).val('');
-            } else {
-                division.value = '';
-            }
-            refreshCatalog();
+            const url = new URL(window.location.href);
+            if (target.value) url.searchParams.set('target_system', target.value);
+            else url.searchParams.delete('target_system');
+            url.searchParams.delete('division_id');
+            window.location.href = url.toString();
         };
 
         // Kedua dropdown dapat diinisialisasi oleh Select2 dari layout.
