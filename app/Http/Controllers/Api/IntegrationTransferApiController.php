@@ -211,13 +211,13 @@ class IntegrationTransferApiController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $transfer = DB::transaction(function () use ($data, $uuid) {
+        $result = DB::transaction(function () use ($data, $uuid) {
             $transfer = IntegrationTransfer::where('transfer_uuid', $uuid)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             if ($transfer->status === $data['status']) {
-                return $transfer;
+                return ['transfer' => $transfer, 'changed' => false];
             }
 
             $outgoingTransitions = [
@@ -269,8 +269,13 @@ class IntegrationTransferApiController extends Controller
 
             $transfer->update($updates);
 
-            return $transfer->fresh();
+            return ['transfer' => $transfer->fresh(), 'changed' => true];
         });
+
+        $transfer = $result['transfer'];
+        if ($result['changed']) {
+            event(new \\App\\Events\\IntegrationTransferUpdated($transfer));
+        }
 
         return response()->json([
             'transfer_uuid' => $transfer->transfer_uuid,
