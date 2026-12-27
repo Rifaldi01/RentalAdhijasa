@@ -255,57 +255,10 @@ class IntegrationTransferController extends Controller
     public function approve(IntegrationTransfer $transfer)
     {
         abort_unless($transfer->direction === 'incoming', 404);
-        DB::transaction(function () use ($transfer) {
-            $locked = IntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'pending', 409, 'Permintaan sudah diproses.');
-            $locked->update([
-                'status' => 'approved',
-                'approved_by' => auth()->id(),
-                'approved_at' => now(),
-            ]);
-        }, 3);
-
-        $this->syncProviderStatus($transfer->fresh(), 'approved');
-        return back()->with('success', 'Permintaan disetujui. Lanjutkan persiapan barang.');
-    }
-
-    public function reject(Request $request, IntegrationTransfer $transfer)
-    {
-        abort_unless($transfer->direction === 'incoming', 404);
-        $request->validate(['reason' => ['required', 'string', 'max:1000']]);
-
-        DB::transaction(function () use ($transfer, $request) {
-            $locked = IntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'pending', 409, 'Permintaan sudah diproses.');
-            $metadata = $locked->metadata ?? [];
-            $metadata['rejection_reason'] = $request->reason;
-            $locked->update(['status' => 'rejected', 'metadata' => $metadata]);
-        }, 3);
-
-        $this->syncProviderStatus($transfer->fresh(), 'rejected');
-        return back()->with('success', 'Permintaan ditolak.');
-    }
-
-    public function prepare(IntegrationTransfer $transfer)
-    {
-        abort_unless($transfer->direction === 'incoming', 404);
-        DB::transaction(function () use ($transfer) {
-            $locked = IntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'approved', 409, 'Status permintaan tidak valid.');
-            $locked->update(['status' => 'preparing']);
-        }, 3);
-
-        $this->syncProviderStatus($transfer->fresh(), 'preparing');
-        return back()->with('success', 'Persiapan barang dicatat.');
-    }
-
-    public function ship(IntegrationTransfer $transfer)
-    {
-        abort_unless($transfer->direction === 'incoming', 404);
 
         DB::transaction(function () use ($transfer) {
             $locked = IntegrationTransfer::with('lines')->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'preparing', 409, 'Transfer belum siap dikirim.');
+            abort_unless($locked->status === 'pending', 409, 'Permintaan sudah diproses.');
             abort_if($locked->stock_moved_at, 409, 'Stok transfer sudah pernah diproses.');
 
             foreach ($locked->lines as $line) {
@@ -326,13 +279,32 @@ class IntegrationTransferController extends Controller
 
             $locked->update([
                 'status' => 'shipped',
+                'approved_by' => auth()->id(),
+                'approved_at' => now(),
                 'shipped_at' => now(),
                 'stock_moved_at' => now(),
             ]);
         }, 3);
 
         $this->syncProviderStatus($transfer->fresh(), 'shipped');
-        return back()->with('success', 'Barang berhasil dikirim dan stok RentalAdhijasa diperbarui.');
+        return back()->with('success', 'Permintaan disetujui. Barang langsung diproses dan stok RentalAdhijasa diperbarui.');
+    }
+
+    public function reject(Request $request, IntegrationTransfer $transfer)
+    {
+        abort_unless($transfer->direction === 'incoming', 404);
+        $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+
+        DB::transaction(function () use ($transfer, $request) {
+            $locked = IntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'pending', 409, 'Permintaan sudah diproses.');
+            $metadata = $locked->metadata ?? [];
+            $metadata['rejection_reason'] = $request->reason;
+            $locked->update(['status' => 'rejected', 'metadata' => $metadata]);
+        }, 3);
+
+        $this->syncProviderStatus($transfer->fresh(), 'rejected');
+        return back()->with('success', 'Permintaan ditolak.');
     }
 
     public function receive(IntegrationTransfer $transfer)
