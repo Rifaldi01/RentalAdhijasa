@@ -40,6 +40,7 @@ class IntegrationTransferApiController extends Controller
                 'item_type' => 'item',
                 'remote_item_id' => (int) $item->id,
                 'name' => $item->name,
+                'category_name' => $item->cat?->name,
                 'serial_number' => $item->no_seri,
                 'quantity' => 1,
             ])->values();
