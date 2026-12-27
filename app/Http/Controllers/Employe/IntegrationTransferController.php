@@ -8,6 +8,7 @@ use App\Models\AccessoriesIn;
 use App\Models\Category;
 use App\Models\IntegrationAccessoryMapping;
 use App\Models\IntegrationItemMapping;
+use App\Models\IntegrationPartner;
 use App\Models\IntegrationTransfer;
 use App\Models\Item;
 use App\Models\ItemIn;
@@ -41,44 +42,51 @@ class IntegrationTransferController extends Controller
 
     public function create(Request $request)
     {
+        $partners = IntegrationPartner::query()->where('is_active', true)
+            ->whereIn('system_code', ['penjualan', 'rentaldhyas', 'rentaldnd'])
+            ->orderBy('name')->get();
+        $selectedTarget = (string) old('target_system', $request->query('target_system', 'penjualan'));
         $catalog = ['accessories' => [], 'items' => [], 'divisions' => []];
         $catalogError = null;
-        $selectedDivisionId = (string) old('division_id', $request->query('division_id', ''));
-        $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
-        $secret = (string) config('services.stock_integration.shared_secret');
+        $connection = $this->partnerConnection($selectedTarget);
 
-        if ($baseUrl === '' || $secret === '') {
-            $catalogError = 'Konfigurasi URL PenjualanApp atau shared secret belum lengkap.';
+        if (!$partners->contains('system_code', $selectedTarget) && !($selectedTarget === 'penjualan' && $connection['base_url'] !== '')) {
+            $catalogError = 'Aplikasi tujuan belum terdaftar atau belum aktif pada konfigurasi Super Admin.';
+        } elseif ($connection['base_url'] === '' || $connection['api_key'] === '') {
+            $catalogError = 'URL API atau API Key aplikasi tujuan belum dikonfigurasi.';
         } else {
             try {
-                $response = Http::acceptJson()
-                    ->withHeaders(['X-Integration-Key' => $secret])
-                    ->timeout(10)
-                    ->get($baseUrl.'/api/integration/v1/catalog');
-
-                if ($response->successful() && $response->json('system') === 'penjualan') {
+                $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])
+                    ->timeout(15)->get($connection['base_url'].'/api/integration/v1/catalog');
+                $expectedSystem = $selectedTarget === 'penjualan' ? 'penjualan' : 'rental';
+                if ($response->successful() && $response->json('system') === $expectedSystem) {
                     $catalog['accessories'] = $response->json('accessories', []);
                     $catalog['items'] = $response->json('items', []);
                     $catalog['divisions'] = $response->json('divisions', []);
-                    if ($selectedDivisionId !== '' && !collect($catalog['divisions'])->contains(fn ($division) => (string) ($division['id'] ?? '') === $selectedDivisionId)) {
-                        $selectedDivisionId = '';
-                    }
                 } else {
-                    $catalogError = 'Katalog PenjualanApp tidak dapat dimuat (HTTP '.$response->status().').';
+                    $catalogError = 'Katalog '.$selectedTarget.' tidak dapat dimuat (HTTP '.$response->status().').';
                 }
             } catch (\Throwable $exception) {
                 report($exception);
-                $catalogError = 'PenjualanApp tidak dapat dihubungi. Pastikan server dan URL integrasi aktif.';
+                $catalogError = 'Aplikasi tujuan tidak dapat dihubungi. Periksa URL dan API Key integrasi.';
             }
         }
 
-        return view('employe.integration.create', compact('catalog', 'catalogError', 'selectedDivisionId'));
+        $selectedDivisionId = (string) old('division_id', $request->query('division_id', ''));
+        if ($selectedTarget !== 'penjualan') $selectedDivisionId = '';
+
+        return view('employe.integration.create', compact('catalog', 'catalogError', 'selectedDivisionId', 'partners', 'selectedTarget'));
     }
 
     public function store(Request $request)
     {
+        $allowedTargets = IntegrationPartner::query()->where('is_active', true)
+            ->whereIn('system_code', ['penjualan', 'rentaldhyas', 'rentaldnd'])->pluck('system_code')->all();
+        if (!in_array('penjualan', $allowedTargets, true) && config('services.stock_integration.penjualan_url')) $allowedTargets[] = 'penjualan';
+
         $validated = $request->validate([
-            'division_id' => ['required', 'integer', 'min:1'],
+            'target_system' => ['required', Rule::in($allowedTargets)],
+            'division_id' => ['nullable', 'integer', 'min:1', Rule::requiredIf(fn () => $request->input('target_system') === 'penjualan')],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'lines' => ['required', 'array', 'min:1', 'max:100'],
@@ -91,53 +99,47 @@ class IntegrationTransferController extends Controller
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
+        $targetSystem = $validated['target_system'];
         $mappedLines = [];
         $itemSerials = [];
         foreach ($validated['lines'] as $index => $line) {
             if ($line['item_type'] === 'item') {
                 if (empty($line['serial_number']) || (int) $line['quantity'] !== 1) {
-                    return back()->withInput()->withErrors([
-                        'lines' => 'Setiap Item wajib memiliki nomor seri dan diajukan satu unit per nomor seri.',
-                    ]);
+                    return back()->withInput()->withErrors(['lines' => 'Setiap Item wajib memiliki nomor seri dan diajukan satu unit per nomor seri.']);
                 }
                 if (in_array($line['serial_number'], $itemSerials, true)) {
                     return back()->withInput()->withErrors(['lines' => 'Nomor seri Item tidak boleh duplikat.']);
                 }
                 $itemSerials[] = $line['serial_number'];
-
-                // Item lintas aplikasi diidentifikasi dengan nomor seri.
-                // ID lokal baru ditentukan saat barang diterima.
                 $line['item_id'] = null;
                 $line['accessories_id'] = null;
             } else {
                 $mapping = IntegrationAccessoryMapping::where('integration_uuid', $line['integration_uuid'])
-                    ->where('remote_system', 'penjualan')
-                    ->where('remote_accessories_id', $line['remote_item_id'])
-                    ->first();
+                    ->where('remote_system', $targetSystem)
+                    ->where('remote_accessories_id', $line['remote_item_id'])->first();
 
                 if (!$mapping || !Accessories::whereKey($mapping->accessories_id)->exists()) {
-                    return back()->withInput()->withErrors([
-                        'lines' => 'Mapping Accessories tidak ditemukan pada baris '.($index + 1).'.',
-                    ]);
+                    return back()->withInput()->withErrors(['lines' => 'Mapping Accessories untuk '.$targetSystem.' tidak ditemukan pada baris '.($index + 1).'.']);
                 }
-
                 $line['accessories_id'] = $mapping->accessories_id;
                 $line['item_id'] = null;
             }
             $mappedLines[] = $line;
         }
 
-        $transfer = DB::transaction(function () use ($validated, $mappedLines) {
+        $transfer = DB::transaction(function () use ($validated, $mappedLines, $targetSystem) {
             $transfer = IntegrationTransfer::create([
-                // transfer_uuid dibuat otomatis oleh model dengan format REQ- + 16 karakter hex.
                 'direction' => 'outgoing',
-                'requester_system' => 'rental',
-                'provider_system' => 'penjualan',
+                'requester_system' => 'rentaladhijasa',
+                'provider_system' => $targetSystem,
                 'status' => 'sync_pending',
                 'reference' => $validated['reference'] ?? null,
                 'notes' => $validated['notes'] ?? null,
                 'requested_by' => auth()->id(),
-                'metadata' => ['penjualan_division_id' => (int) $validated['division_id']],
+                'metadata' => array_filter([
+                    'provider_division_id' => $targetSystem === 'penjualan' ? (int) $validated['division_id'] : null,
+                    'legacy_penjualan_division_id' => $targetSystem === 'penjualan' ? (int) $validated['division_id'] : null,
+                ], fn ($value) => $value !== null),
             ]);
 
             foreach ($mappedLines as $line) {
@@ -150,110 +152,35 @@ class IntegrationTransferController extends Controller
                     'name' => $line['name'],
                     'serial_number' => $line['serial_number'] ?? null,
                     'quantity' => $line['quantity'],
-                    'metadata' => $line['item_type'] === 'item'
-                        ? ['category_name' => $line['category_name'] ?? null]
-                        : null,
+                    'metadata' => $line['item_type'] === 'item' ? ['category_name' => $line['category_name'] ?? null] : null,
                 ]);
             }
-
             return $transfer->load('lines');
         });
 
-        $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
-        $secret = (string) config('services.stock_integration.shared_secret');
-
-        if ($baseUrl === '' || $secret === '') {
-            $this->mergeMetadata($transfer, ['sync_error' => 'URL PenjualanApp atau shared secret belum dikonfigurasi.']);
+        $this->sendTransferRequest($transfer);
+        $transfer->refresh();
+        if (data_get($transfer->metadata, 'sync_error')) {
             return redirect()->route('employe.integration.outgoing')
-                ->with('warning', 'Permintaan tersimpan, tetapi belum terkirim. Periksa konfigurasi integrasi.');
+                ->with('warning', 'Permintaan tersimpan, tetapi belum berhasil dikirim. Periksa pesan sinkronisasi lalu coba ulang.');
         }
 
-        try {
-            $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])->timeout(20)
-                ->post($baseUrl.'/api/integration/v1/transfers', [
-                    'transfer_uuid' => $transfer->transfer_uuid,
-                    'requester_system' => 'rental',
-                    'provider_system' => 'penjualan',
-                    'source_division_id' => data_get($transfer->metadata, 'penjualan_division_id'),
-                    'reference' => $transfer->reference,
-                    'notes' => $transfer->notes,
-                    'lines' => $transfer->lines->map(fn ($line) => [
-                        'item_type' => $line->item_type,
-                        'remote_item_id' => $line->remote_item_id,
-                        'integration_uuid' => $line->integration_uuid,
-                        'name' => $line->name,
-                        'serial_number' => $line->serial_number,
-                        'category_name' => data_get($line->metadata, 'category_name'),
-                        'quantity' => $line->quantity,
-                    ])->values()->all(),
-                ]);
-
-            if (!$response->successful()) {
-                $this->mergeMetadata($transfer, ['sync_error' => 'HTTP '.$response->status().': '.substr($response->body(), 0, 500)]);
-                return redirect()->route('employe.integration.outgoing')
-                    ->with('warning', 'Permintaan tersimpan, tetapi PenjualanApp menolak atau belum dapat menerima permintaan.');
-            }
-
-            $this->mergeMetadata($transfer, ['last_sync' => now()->toISOString(), 'sync_error' => null]);
-            $transfer->update(['status' => 'pending']);
-            return redirect()->route('employe.integration.outgoing')
-                ->with('success', 'Permintaan berhasil dikirim ke PenjualanApp.');
-        } catch (\Throwable $exception) {
-            report($exception);
-            $this->mergeMetadata($transfer, ['sync_error' => 'PenjualanApp tidak dapat dihubungi.']);
-            return redirect()->route('employe.integration.outgoing')
-                ->with('warning', 'Permintaan tersimpan, tetapi koneksi ke PenjualanApp gagal.');
-        }
+        return redirect()->route('employe.integration.outgoing')
+            ->with('success', 'Permintaan berhasil dikirim ke '.$targetSystem.'.');
     }
 
     public function retrySync(IntegrationTransfer $transfer)
     {
-        if ($transfer->direction === 'outgoing' && in_array($transfer->status, ['sync_pending', 'pending'], true)) {
-            $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
-            $secret = (string) config('services.stock_integration.shared_secret');
+        abort_unless((int) $transfer->requested_by === (int) auth()->id() || auth()->user()->hasRole('super admin'), 403);
 
-            if ($baseUrl === '' || $secret === '') {
-                return back()->withErrors('URL PenjualanApp atau shared secret belum dikonfigurasi.');
-            }
-
-            try {
-                $transfer->load('lines');
-                $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])->timeout(20)
-                    ->post($baseUrl.'/api/integration/v1/transfers', [
-                        'transfer_uuid' => $transfer->transfer_uuid,
-                        'requester_system' => 'rental',
-                        'provider_system' => 'penjualan',
-                        'source_division_id' => (int) data_get($transfer->metadata, 'penjualan_division_id'),
-                        'reference' => $transfer->reference,
-                        'notes' => $transfer->notes,
-                        'lines' => $transfer->lines->map(fn ($line) => [
-                            'item_type' => $line->item_type,
-                            'remote_item_id' => $line->remote_item_id,
-                            'integration_uuid' => $line->integration_uuid,
-                            'name' => $line->name,
-                            'serial_number' => $line->serial_number,
-                            'category_name' => data_get($line->metadata, 'category_name'),
-                            'quantity' => $line->quantity,
-                        ])->values()->all(),
-                    ]);
-
-                if (!$response->successful()) {
-                    $this->mergeMetadata($transfer, ['sync_error' => 'HTTP '.$response->status().': '.substr($response->body(), 0, 500)]);
-                    return back()->withErrors('Sinkronisasi ulang gagal. Periksa pesan error pada transfer.');
-                }
-
-                $this->mergeMetadata($transfer, ['sync_error' => null, 'last_sync' => now()->toISOString()]);
-                $transfer->update(['status' => 'pending']);
-            } catch (\Throwable $exception) {
-                report($exception);
-                $this->mergeMetadata($transfer, ['sync_error' => 'PenjualanApp tidak dapat dihubungi.']);
-                return back()->withErrors('PenjualanApp tidak dapat dihubungi.');
-            }
+        if ($transfer->direction === 'outgoing' && in_array($transfer->status, ['sync_pending', 'pending'], true)
+            && data_get($transfer->metadata, 'sync_error')) {
+            $this->sendTransferRequest($transfer->load('lines'));
         } else {
             $this->syncProviderStatus($transfer, $transfer->status);
         }
 
-        return back()->with('success', 'Sinkronisasi ulang selesai. Periksa status dan pesan error.');
+        return back()->with('success', 'Percobaan sinkronisasi ulang selesai. Periksa status dan pesan error.');
     }
 
     public function approve(IntegrationTransfer $transfer)
@@ -448,21 +375,19 @@ class IntegrationTransferController extends Controller
 
     private function syncProviderStatus(IntegrationTransfer $transfer, string $status): void
     {
-        $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
-        $secret = (string) config('services.stock_integration.shared_secret');
+        $remoteSystem = $transfer->direction === 'outgoing'
+            ? (string) $transfer->provider_system
+            : (string) $transfer->requester_system;
+        $connection = $this->partnerConnection($remoteSystem);
 
-        if ($baseUrl === '' || $secret === '') {
-            $this->mergeMetadata($transfer, ['status_sync_error' => 'URL PenjualanApp atau shared secret belum dikonfigurasi.']);
+        if ($connection['base_url'] === '' || $connection['api_key'] === '') {
+            $this->mergeMetadata($transfer, ['status_sync_error' => 'URL API atau API Key partner '.$remoteSystem.' belum dikonfigurasi.']);
             return;
         }
 
         try {
-            $response = Http::acceptJson()
-                ->withHeaders(['X-Integration-Key' => $secret])
-                ->timeout(20)
-                ->patch($baseUrl.'/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', [
-                    'status' => $status,
-                ]);
+            $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])
+                ->timeout(20)->patch($connection['base_url'].'/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', ['status' => $status]);
 
             if (!$response->successful()) {
                 $this->mergeMetadata($transfer, ['status_sync_error' => 'HTTP '.$response->status().': '.substr($response->body(), 0, 500)]);
@@ -471,8 +396,73 @@ class IntegrationTransferController extends Controller
             }
         } catch (\Throwable $exception) {
             report($exception);
-            $this->mergeMetadata($transfer, ['status_sync_error' => 'Status belum tersinkron ke PenjualanApp.']);
+            $this->mergeMetadata($transfer, ['status_sync_error' => 'Status belum tersinkron ke partner '.$remoteSystem.'.']);
         }
+    }
+
+    private function sendTransferRequest(IntegrationTransfer $transfer): void
+    {
+        $connection = $this->partnerConnection($transfer->provider_system);
+        if ($connection['base_url'] === '' || $connection['api_key'] === '') {
+            $this->mergeMetadata($transfer, ['sync_error' => 'URL API atau API Key partner '.$transfer->provider_system.' belum dikonfigurasi.']);
+            return;
+        }
+
+        try {
+            $payload = [
+                'transfer_uuid' => $transfer->transfer_uuid,
+                'requester_system' => 'rentaladhijasa',
+                'provider_system' => $transfer->provider_system,
+                'reference' => $transfer->reference,
+                'notes' => $transfer->notes,
+                'lines' => $transfer->lines->map(fn ($line) => [
+                    'item_type' => $line->item_type,
+                    'remote_item_id' => $line->remote_item_id,
+                    'integration_uuid' => $line->integration_uuid,
+                    'name' => $line->name,
+                    'serial_number' => $line->serial_number,
+                    'category_name' => data_get($line->metadata, 'category_name'),
+                    'quantity' => $line->quantity,
+                ])->values()->all(),
+            ];
+            if ($transfer->provider_system === 'penjualan') {
+                $payload['source_division_id'] = (int) data_get($transfer->metadata, 'provider_division_id');
+            }
+
+            $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])
+                ->timeout(20)->post($connection['base_url'].'/api/integration/v1/transfers', $payload);
+
+            if (!$response->successful()) {
+                $this->mergeMetadata($transfer, ['sync_error' => 'HTTP '.$response->status().': '.substr($response->body(), 0, 500)]);
+                return;
+            }
+
+            $this->mergeMetadata($transfer, ['last_sync' => now()->toISOString(), 'sync_error' => null]);
+            $transfer->update(['status' => 'pending']);
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->mergeMetadata($transfer, ['sync_error' => 'Aplikasi tujuan '.$transfer->provider_system.' tidak dapat dihubungi.']);
+        }
+    }
+
+    private function partnerConnection(string $systemCode): array
+    {
+        $partner = IntegrationPartner::query()->where('system_code', $systemCode)->where('is_active', true)->first();
+        if ($partner) {
+            return [
+                'base_url' => rtrim((string) $partner->base_url, '/'),
+                'api_key' => (string) $partner->remote_api_key,
+            ];
+        }
+
+        if ($systemCode === 'penjualan') {
+            return [
+                'base_url' => rtrim((string) config('services.stock_integration.penjualan_url'), '/'),
+                'api_key' => (string) config('services.stock_integration.shared_secret'),
+            ];
+        }
+
+        return ['base_url' => '', 'api_key' => ''];
     }
 
     private function mergeMetadata(IntegrationTransfer $transfer, array $values): void
