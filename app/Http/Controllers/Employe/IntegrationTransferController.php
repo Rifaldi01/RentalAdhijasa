@@ -255,10 +255,10 @@ class IntegrationTransferController extends Controller
 
         DB::transaction(function () use ($transfer) {
             $locked = IntegrationTransfer::with('lines')->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'shipped', 409, 'Barang belum dikirim PenjualanApp.');
+            abort_unless($locked->status === 'shipped', 409, 'Barang belum dikirim '.$this->partnerName($locked->requester_system).'.');
             abort_if($locked->stock_moved_at, 409, 'Penerimaan stok sudah pernah diproses.');
 
-            $historyDescription = 'Barang masuk dari PenjualanApp. Transfer: '.$locked->transfer_uuid;
+            $historyDescription = 'Barang masuk dari '.$this->partnerName($locked->requester_system).'. Transfer: '.$locked->transfer_uuid;
             if ($locked->reference) {
                 $historyDescription .= ' | Referensi: '.$locked->reference;
             }
@@ -335,7 +335,7 @@ class IntegrationTransferController extends Controller
         DB::transaction(function () use ($transfer) {
             $locked = IntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
             abort_unless($locked->status === 'received', 409, 'Transfer belum diterima.');
-            abort_if(data_get($locked->metadata, 'status_sync_error'), 409, 'Status penerimaan belum tersinkron ke PenjualanApp. Sinkronkan ulang sebelum mengajukan retur.');
+            abort_if(data_get($locked->metadata, 'status_sync_error'), 409, 'Status penerimaan belum tersinkron ke '.$this->partnerName($locked->provider_system).'. Sinkronkan ulang sebelum mengajukan retur.');
             abort_if($locked->stock_returned_at, 409, 'Retur sudah pernah diselesaikan.');
             $locked->update([
                 'status' => 'return_requested',
@@ -347,7 +347,7 @@ class IntegrationTransferController extends Controller
         }, 3);
 
         $this->syncProviderStatus($transfer->fresh(), 'return_requested');
-        return back()->with('success', 'Permintaan retur dikirim. Stok belum diubah sampai PenjualanApp mengonfirmasi penerimaan retur.');
+        return back()->with('success', 'Permintaan retur dikirim. Stok belum diubah sampai '.$this->partnerName($transfer->provider_system).' mengonfirmasi penerimaan retur.');
     }
 
     public function confirmReturn(IntegrationTransfer $transfer)
@@ -381,7 +381,7 @@ class IntegrationTransferController extends Controller
         }, 3);
 
         $this->syncProviderStatus($transfer->fresh(), 'return_accepted');
-        return back()->with('success', 'Retur dikonfirmasi. Stok RentalAdhijasa telah dipulihkan dan konfirmasi dikirim ke PenjualanApp.');
+        return back()->with('success', 'Retur dikonfirmasi. Stok RentalAdhijasa telah dipulihkan dan konfirmasi dikirim ke '.$this->partnerName($transfer->requester_system).'.');
     }
 
     private function syncProviderStatus(IntegrationTransfer $transfer, string $status): void
@@ -474,6 +474,22 @@ class IntegrationTransferController extends Controller
         }
 
         return ['base_url' => '', 'api_key' => ''];
+    }
+
+    private function partnerName(string $systemCode): string
+    {
+        $configuredName = IntegrationPartner::where('system_code', $systemCode)->value('name');
+        if ($configuredName) {
+            return $configuredName;
+        }
+
+        return match ($systemCode) {
+            'penjualan' => 'PenjualanApp',
+            'rentaladhijasa' => 'RentalAdhijasa',
+            'rentaldhyas' => 'RentalDhyas',
+            'rentaldnd' => 'RentalDnd',
+            default => $systemCode,
+        };
     }
 
     private function mergeMetadata(IntegrationTransfer $transfer, array $values): void
