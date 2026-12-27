@@ -64,7 +64,7 @@
                         </a>
                         <div class="integration-notification-panel position-absolute end-0 mt-2 bg-white border rounded shadow-lg p-2 d-none" data-integration-notification-panel role="region" aria-label="Notifikasi Integrasi Stok">
                             <h6 class="px-2 py-1 mb-1">Notifikasi Integrasi Stok</h6>
-                            <button type="button" class="btn btn-sm btn-outline-primary w-100 mb-2" data-enable-desktop-notifications data-push-public-key="{{ config('webpush.vapid.public_key') }}" data-push-subscribe-url="{{ route('push.subscribe') }}" data-push-worker-url="{{ asset('sw.js') }}">Aktifkan notifikasi desktop</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary w-100 mb-2" data-enable-desktop-notifications data-push-csrf-token="{{ csrf_token() }}" data-push-public-key="{{ config('webpush.vapid.public_key') }}" data-push-subscribe-url="{{ route('push.subscribe') }}" data-push-worker-url="{{ asset('sw.js') }}">Aktifkan notifikasi desktop</button>
                             <div class="integration-notification-items">
                                 @forelse($integrationNotifications as $notification)
                                     <a class="dropdown-item text-wrap border-bottom py-2" href="{{ route('employe.integration.incoming') }}">
