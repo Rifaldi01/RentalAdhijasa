@@ -472,7 +472,7 @@ class IntegrationTransferController extends Controller
 
         $now = now();
         foreach ($transfers as $transfer) {
-            \\App\\Models\\IntegrationNotificationRead::query()->updateOrCreate(
+            \App\Models\IntegrationNotificationRead::query()->updateOrCreate(
                 [
                     'user_id' => auth()->id(),
                     'transfer_id' => $transfer->id,
@@ -483,7 +483,7 @@ class IntegrationTransferController extends Controller
         }
 
         foreach ($outgoingTransfers as $transfer) {
-            \\App\\Models\\IntegrationNotificationRead::query()->updateOrCreate(
+            \App\Models\IntegrationNotificationRead::query()->updateOrCreate(
                 [
                     'user_id' => auth()->id(),
                     'transfer_id' => $transfer->id,
