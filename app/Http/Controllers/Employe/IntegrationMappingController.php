@@ -17,8 +17,32 @@ class IntegrationMappingController extends Controller
 {
     public function index()
     {
+        $remoteAccessories = [];
+        $catalogError = null;
+        $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
+        $secret = (string) config('services.stock_integration.shared_secret');
+
+        if ($baseUrl === '' || $secret === '') {
+            $catalogError = 'Konfigurasi koneksi PenjualanApp belum lengkap.';
+        } else {
+            try {
+                $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])
+                    ->timeout(15)->get($baseUrl.'/api/integration/v1/catalog');
+                if ($response->successful() && $response->json('system') === 'penjualan') {
+                    $remoteAccessories = $response->json('mapping_accessories', []);
+                } else {
+                    $catalogError = 'Katalog PenjualanApp gagal dimuat (HTTP '.$response->status().').';
+                }
+            } catch (\\Throwable $exception) {
+                report($exception);
+                $catalogError = 'PenjualanApp tidak dapat dihubungi. Periksa koneksi API.';
+            }
+        }
+
         return view('employe.integration.mappings', [
             'accessories' => Accessories::orderBy('name')->get(),
+            'remoteAccessories' => $remoteAccessories,
+            'catalogError' => $catalogError,
             'items' => Item::orderBy('name')->get(),
             'accessoryMappings' => IntegrationAccessoryMapping::with('accessory')->where('remote_system', 'penjualan')->latest()->paginate(10, ['*'], 'accessory_page'),
             'itemMappings' => IntegrationItemMapping::with('item')->where('remote_system', 'penjualan')->latest()->paginate(10, ['*'], 'item_page'),
