@@ -70,7 +70,7 @@
                                         <option value="item:{{ $item['remote_item_id'] }}:{{ $item['serial_number'] }}"
                                             data-division-id="{{ $item['divisi_id'] ?? '' }}" data-type="item" data-remote-id="{{ $item['remote_item_id'] }}"
                                             data-uuid="" data-name="{{ $item['name'] }}"
-                                            data-serial="{{ $item['serial_number'] }}" data-stock="1">
+                                            data-serial="{{ $item['serial_number'] }}" data-category-name="{{ $item['category_name'] ?? '' }}" data-stock="1">
                                             {{ $item['name'] }} — {{ $item['serial_number'] }}
                                         </option>
                                     @endforeach
@@ -94,6 +94,7 @@
                             <input type="hidden" class="field-name" name="lines[0][name]">
                             <input type="hidden" class="field-uuid" name="lines[0][integration_uuid]">
                             <input type="hidden" class="field-serial-hidden" name="lines[0][serial_number]">
+                            <input type="hidden" class="field-category-name" name="lines[0][category_name]">
                         </div>
                     </div>
                 </div>
@@ -148,6 +149,7 @@ document.addEventListener('DOMContentLoaded', function () {
         row.querySelector('.field-uuid').value = selected ? option.dataset.uuid : '';
         row.querySelector('.field-serial').value = selected === 'item' ? option.dataset.serial : '';
         row.querySelector('.field-serial-hidden').value = selected === 'item' ? option.dataset.serial : '';
+        row.querySelector('.field-category-name').value = selected === 'item' ? (option.dataset.categoryName || '') : '';
         const quantity = row.querySelector('.field-quantity');
         quantity.max = selected === 'accessory' ? option.dataset.stock : 1;
         quantity.value = selected === 'item' ? 1 : (quantity.value || 1);
