@@ -121,18 +121,34 @@ document.addEventListener('DOMContentLoaded', function () {
     let index = 1;
 
     function filterCatalog() {
-        const divisionId = divisionSelect.value;
+        const divisionId = String(divisionSelect.value || '');
+        const catalogUnavailable = {{ $catalogError ? 'true' : 'false' }};
+
         wrapper.querySelectorAll('.catalog-item').forEach(function (select) {
             Array.from(select.options).forEach(function (option) {
                 if (!option.dataset.type) return;
-                option.hidden = !divisionId || option.dataset.divisionId !== divisionId;
+
+                // Select2 tidak selalu memperbarui daftar hasil ketika option hanya
+                // disembunyikan. Gunakan disabled agar filter divisi ikut terbaca.
+                option.disabled = !divisionId
+                    || String(option.dataset.divisionId || '') !== divisionId;
+                option.hidden = option.disabled;
             });
+
             const selected = select.options[select.selectedIndex];
-            if (selected && selected.dataset.type && selected.dataset.divisionId !== divisionId) {
-                select.selectedIndex = 0;
+            if (selected && selected.dataset.type && (
+                !divisionId || String(selected.dataset.divisionId || '') !== divisionId
+            )) {
+                select.value = '';
                 updateRow(select.closest('.integration-line'));
             }
-            select.disabled = !divisionId || {{ $catalogError ? 'true' : 'false' }};
+
+            select.disabled = !divisionId || catalogUnavailable;
+
+            // Sinkronkan perubahan opsi dan status disabled dengan tampilan Select2.
+            if (window.jQuery && window.jQuery.fn.select2) {
+                window.jQuery(select).trigger('change.select2');
+            }
         });
     }
 
@@ -165,6 +181,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
     addButton.addEventListener('click', function () {
         const clone = wrapper.querySelector('.integration-line').cloneNode(true);
+        // Hilangkan markup Select2 hasil clone agar setiap baris memiliki instance baru.
+        clone.querySelectorAll('.select2-container').forEach(function (container) {
+            container.remove();
+        });
+        clone.querySelectorAll('select').forEach(function (select) {
+            select.classList.remove('select2-hidden-accessible');
+            select.removeAttribute('data-select2-id');
+            select.removeAttribute('aria-hidden');
+            select.removeAttribute('tabindex');
+            select.style.removeProperty('display');
+        });
         clone.querySelectorAll('[name]').forEach(function (field) {
             field.name = field.name.replace(/lines\[0\]/, 'lines[' + index + ']');
         });
