@@ -90,6 +90,12 @@
                     </div>
                 </form>
                 <hr>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <form method="POST" action="{{ route('superadmin.integrations.test', $partner) }}">
+                        @csrf
+                        <button class="btn btn-outline-success btn-sm" type="submit">Uji koneksi API</button>
+                    </form>
+                </div>
                 <form method="POST" action="{{ route('superadmin.integrations.key', $partner) }}" onsubmit="return confirm('API Key lama akan langsung tidak berlaku. Lanjutkan?')">
                     @csrf
                     <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-key me-1"></i>Buat ulang API Key</button>
