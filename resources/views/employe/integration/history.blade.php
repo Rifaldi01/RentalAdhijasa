@@ -28,7 +28,6 @@ $(function () {
                 emptyTable: 'Belum ada riwayat transfer.',
                 paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
             },
-            columnDefs: [{ targets: 5, orderable: false, searchable: false }]
         });
     }
 });
