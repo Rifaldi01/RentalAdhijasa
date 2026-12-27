@@ -474,3 +474,48 @@ a { text-decoration:none; }
     .sidebar-backdrop.is-visible { position: fixed; z-index: 29; inset: 0; display: block; background: rgba(10,18,40,.48); }
     .sidebar-toggle-button { flex-basis: 36px; width: 36px; height: 36px; }
 }
+
+
+/* Navbar profile dropdown */
+.topbar-right { position: relative; }
+.topbar-profile { position: relative; }
+.topbar-profile > summary { list-style: none; }
+.topbar-profile > summary::-webkit-details-marker { display: none; }
+.topbar-profile-trigger {
+    display: inline-flex; align-items: center; gap: 9px; min-height: 40px;
+    padding: 4px 9px; border: 1px solid #e6ebe8; border-radius: 12px;
+    color: var(--forest); background: #fff; cursor: pointer;
+    font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.topbar-profile-trigger:hover,
+.topbar-profile[open] .topbar-profile-trigger { border-color: #cbd9d1; background: #f6f9f7; }
+.topbar-profile-image,
+.topbar-profile-fallback {
+    display: inline-flex; width: 30px; height: 30px; flex: 0 0 30px;
+    align-items: center; justify-content: center; border-radius: 50%;
+    object-fit: cover; color: #fff; background: var(--forest); font-weight: 800;
+}
+.topbar-profile-trigger > i { font-size: 10px; }
+.topbar-profile-menu {
+    position: absolute; z-index: 100; top: calc(100% + 9px); right: 0;
+    width: 230px; padding: 8px; border: 1px solid #e6ebe8;
+    border-radius: 13px; background: #fff; box-shadow: 0 14px 35px rgba(20,35,28,.16);
+}
+.topbar-profile-heading { display: flex; flex-direction: column; gap: 3px; padding: 10px 11px 12px; border-bottom: 1px solid #edf1ee; }
+.topbar-profile-heading strong { color: #24372e; font-size: 13px; }
+.topbar-profile-heading small { overflow: hidden; color: #78877f; font-size: 11px; text-overflow: ellipsis; }
+.topbar-profile-menu a,
+.topbar-profile-menu button {
+    display: flex; width: 100%; align-items: center; gap: 10px;
+    padding: 10px 11px; border: 0; border-radius: 8px;
+    color: #46584f; background: transparent; text-align: left;
+    text-decoration: none; font: inherit; font-size: 12px; cursor: pointer;
+}
+.topbar-profile-menu a:hover { color: var(--forest); background: #f0f5f2; }
+.topbar-profile-menu button:hover { color: #b42318; background: #fff1f0; }
+.topbar-profile-menu form { margin: 0; }
+@media (max-width: 760px) {
+    .topbar-profile-name { display: none; }
+    .topbar-profile-trigger { gap: 5px; padding: 4px 6px; }
+    .topbar-profile-menu { right: 0; }
+}
