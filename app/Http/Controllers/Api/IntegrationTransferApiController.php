@@ -62,7 +62,7 @@ class IntegrationTransferApiController extends Controller
         $partner = $request->attributes->get('integration_partner');
         $data = $request->validate([
             'transfer_uuid' => ['required', 'string', 'max:36', 'regex:/^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|REQ-[A-F0-9]{16})$/'],
-            'requester_system' => ['required', 'string', 'max:50', Rule::in(['penjualan'])],
+            'requester_system' => ['required', 'string', 'max:50', Rule::in([$partner?->system_code ?? 'penjualan'])],
             'provider_system' => ['required', Rule::in(['rental'])],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
