@@ -21,13 +21,13 @@ class IntegrationTransferController extends Controller
 {
     public function outgoing()
     {
-        $transfers = IntegrationTransfer::outgoing()->with('lines')->latest()->paginate(15);
+        $transfers = IntegrationTransfer::outgoing()->with('lines')->latest()->get();
         return view('employe.integration.outgoing', compact('transfers'));
     }
 
     public function incoming()
     {
-        $transfers = IntegrationTransfer::incoming()->with('lines')->latest()->paginate(15);
+        $transfers = IntegrationTransfer::incoming()->with('lines')->latest()->get();
         return view('employe.integration.incoming', compact('transfers'));
     }
 
@@ -35,7 +35,7 @@ class IntegrationTransferController extends Controller
     {
         $transfers = IntegrationTransfer::with('lines')
             ->whereIn('status', ['received', 'return_accepted', 'returned', 'rejected', 'cancelled'])
-            ->latest()->paginate(20);
+            ->latest()->get();
         return view('employe.integration.history', compact('transfers'));
     }
 
