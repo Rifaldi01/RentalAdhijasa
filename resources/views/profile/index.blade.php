@@ -1,4 +1,4 @@
-    @extends('layouts.master')
+    @extends('layouts.app')
     @section('content')
         <div class="main-body">
             <div class="row">
@@ -141,10 +141,10 @@
         </div>
     @endsection
 
-    @push('head')
+    @push('styles')
         <link rel="stylesheet" type="text/css" href="{{URL::to('assets/css/coba1.css')}}">
     @endpush
-    @push('js')
+    @push('scripts')
 
         <script>
             function readFile(input) {
