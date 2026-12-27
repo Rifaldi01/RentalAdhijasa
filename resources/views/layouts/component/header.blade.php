@@ -64,7 +64,7 @@
                         </a>
                         <div class="integration-notification-panel position-absolute end-0 mt-2 bg-white border rounded shadow-lg p-2 d-none" data-integration-notification-panel role="region" aria-label="Notifikasi Integrasi Stok">
                             <h6 class="px-2 py-1 mb-1">Notifikasi Integrasi Stok</h6>
-                            <button type="button" class="btn btn-sm btn-outline-primary w-100 mb-2" data-enable-desktop-notifications>Aktifkan notifikasi desktop</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary w-100 mb-2" data-enable-desktop-notifications data-push-public-key="{{ config('webpush.vapid.public_key') }}" data-push-subscribe-url="{{ route('push.subscribe') }}" data-push-worker-url="{{ asset('sw.js') }}">Aktifkan notifikasi desktop</button>
                             <div class="integration-notification-items">
                                 @forelse($integrationNotifications as $notification)
                                     <a class="dropdown-item text-wrap border-bottom py-2" href="{{ route('employe.integration.incoming') }}">
@@ -230,9 +230,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (enableDesktopNotifications && 'Notification' in window) {
         const updateNotificationButton = function () {
             enableDesktopNotifications.textContent = Notification.permission === 'granted'
-                ? 'Notifikasi desktop aktif'
+                ? 'Aktifkan notifikasi push'
                 : (Notification.permission === 'denied' ? 'Notifikasi diblokir browser' : 'Aktifkan notifikasi desktop');
-            enableDesktopNotifications.disabled = Notification.permission !== 'default';
+            enableDesktopNotifications.disabled = Notification.permission === 'denied';
         };
         updateNotificationButton();
         enableDesktopNotifications.addEventListener('click', async function () {
@@ -240,6 +240,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 const permission = await Notification.requestPermission();
                 updateNotificationButton();
                 if (permission === 'granted') {
+                    if (window.enableIntegrationPushNotifications) {
+                        window.enableIntegrationPushNotifications(enableDesktopNotifications).catch(function (error) { console.error(error); });
+                    }
                     new Notification('Notifikasi berhasil diaktifkan', {
                         body: 'Pemberitahuan permintaan stok dan retur akan muncul di desktop.',
                         icon: '/favicon.ico',
@@ -353,3 +356,5 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 @endauth
+
+<script src="{{ asset('js/integration-web-push.js') }}" defer></script>
