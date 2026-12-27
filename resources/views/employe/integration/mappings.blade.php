@@ -11,9 +11,10 @@
 <div class="row"><div class="col-lg-8">
     <div class="card"><div class="card-header"><strong>Hubungkan Accessories</strong></div><div class="card-body">
         <form method="POST" action="{{ route('employe.integration.mapping.accessory.store') }}">@csrf
-            <div class="mb-3"><label class="form-label">Accessories RentalAdhijasa</label><select name="accessories_id" class="form-select select2" data-placeholder="Cari nama Accessories RentalAdhijasa" required><option value="">Cari Accessories RentalAdhijasa</option>@foreach($accessories as $accessory)<option value="{{ $accessory->id }}" @selected(old('accessories_id') == $accessory->id)>{{ $accessory->name }}</option>@endforeach</select></div>
-            <div class="mb-3"><label class="form-label">Pasangan Accessories PenjualanApp</label><select name="remote_accessories_id" class="form-select select2" data-placeholder="Cari nama atau kode Accessories PenjualanApp" required><option value="">Cari Accessories PenjualanApp</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" @selected(old('remote_accessories_id') == $item['remote_item_id'])>{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select></div>
-            <div class="alert alert-info py-2 small">Periksa kesamaan barang sebelum konfirmasi. Nomor ID dan UUID dikelola otomatis. Proses mapping tidak mengubah stok.</div>
+            <div class="mb-3"><label class="form-label">Accessories RentalAdhijasa</label><select name="accessories_id" id="mapping-local-accessory" class="form-select select2" data-placeholder="Cari nama Accessories RentalAdhijasa" required><option value="">Cari Accessories RentalAdhijasa</option>@foreach($accessories as $accessory)<option value="{{ $accessory->id }}" @selected(old('accessories_id') == $accessory->id)>{{ $accessory->name }}</option>@endforeach</select></div>
+            <div class="mb-3"><label class="form-label">Pasangan Accessories PenjualanApp</label><select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" data-placeholder="Cari nama atau kode Accessories PenjualanApp" required><option value="">Cari Accessories PenjualanApp</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" @selected(old('remote_accessories_id') == $item['remote_item_id'])>{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select></div>
+            <div class="alert alert-info py-2 small">Sistem menyarankan pasangan berdasarkan kemiripan nama/kode. Periksa kesamaan barang sebelum konfirmasi. Proses mapping tidak mengubah stok.</div>
+            <div id="mapping-suggestion" class="small text-primary mb-3" aria-live="polite"></div>
             <button class="btn btn-primary" {{ empty($remoteAccessories) ? 'disabled' : '' }}>Konfirmasi Mapping</button>
         </form>
     </div></div>
@@ -24,4 +25,39 @@
         </tbody></table>{{ $accessoryMappings->links() }}
     </div></div>
 </div></div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const local = document.getElementById('mapping-local-accessory');
+    const remote = document.getElementById('mapping-remote-accessory');
+    const output = document.getElementById('mapping-suggestion');
+    if (!local || !remote || !output) return;
+    const normalize = value => (value || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const score = (left, right) => {
+        const a = normalize(left).split(' ').filter(Boolean);
+        const b = new Set(normalize(right).split(' ').filter(Boolean));
+        if (!a.length || !b.size) return 0;
+        return a.filter(token => b.has(token)).length / Math.max(a.length, b.size);
+    };
+    local.addEventListener('change', function () {
+        const selected = local.options[local.selectedIndex];
+        if (!selected || !selected.value) { output.textContent = ''; return; }
+        let best = null, bestScore = 0;
+        Array.from(remote.options).forEach(option => {
+            if (!option.value) return;
+            const current = score(selected.textContent, option.textContent);
+            if (current > bestScore) { best = option; bestScore = current; }
+        });
+        if (best && bestScore >= 0.5) {
+            output.innerHTML = 'Saran kecocokan (' + Math.round(bestScore * 100) + '%): <button type="button" class="btn btn-sm btn-link p-0 align-baseline" id="apply-mapping-suggestion"></button>';
+            document.getElementById('apply-mapping-suggestion').textContent = best.textContent.trim();
+            document.getElementById('apply-mapping-suggestion').addEventListener('click', function () {
+                remote.value = best.value;
+                remote.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        } else {
+            output.textContent = 'Belum ditemukan pasangan dengan tingkat kemiripan yang cukup. Silakan cari dan pilih secara manual.';
+        }
+    });
+});
+</script>
 @endsection
