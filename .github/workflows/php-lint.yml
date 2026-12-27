@@ -49,6 +49,15 @@ jobs:
         run: find app bootstrap config database routes tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Install Composer dependencies
         run: composer update laravel-notification-channels/webpush pusher/pusher-php-server --with-dependencies --no-interaction --prefer-dist --no-progress
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install frontend dependencies and build assets
+        run: |
+          npm ci
+          npm run build
       - name: Prepare test environment
         run: |
           printf "APP_NAME=RentalAdhijasa\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\n" > .env
