@@ -43,6 +43,8 @@
         target.dataset.mappingInitialized = '1';
 
         const hasSelect2 = () => !!(window.jQuery && window.jQuery.fn && window.jQuery.fn.select2);
+        // Simpan opsi awal agar daftar dapat dibangun ulang tanpa kehilangan data katalog.
+        const originalRemoteOptions = Array.from(remote.options).map(option => option.cloneNode(true));
         const refreshCatalog = function () {
             const isPenjualan = target.value.trim().toLowerCase() === 'penjualan';
             const divisionSelected = isPenjualan && division.value !== '';
@@ -53,24 +55,26 @@
             remoteWrap.style.display = enabled ? '' : 'none';
             remote.required = enabled;
 
-            Array.from(remote.options).forEach(option => {
-                if (!option.value) return;
-                option.disabled = !enabled || option.dataset.division !== division.value;
-            });
-
-            if (!enabled) remote.value = '';
+            // Hanya tampilkan placeholder sebelum divisi dipilih, lalu tampilkan
+            // accessories milik divisi tersebut saja (termasuk hasil pencarian Select2).
+            const visibleOptions = originalRemoteOptions.filter(option =>
+                !option.value || (enabled && option.dataset.division === division.value)
+            );
+            remote.replaceChildren(...visibleOptions.map(option => option.cloneNode(true)));
+            remote.value = '';
             output.textContent = '';
 
             if (hasSelect2()) {
-                window.jQuery(remote).trigger('change.select2');
+                window.jQuery(remote).val('').trigger('change.select2');
                 window.jQuery(division).trigger('change.select2');
             }
         };
 
         const resetDivision = function () {
-            division.value = '';
             if (hasSelect2()) {
-                window.jQuery(division).val('').trigger('change.select2');
+                window.jQuery(division).val('');
+            } else {
+                division.value = '';
             }
             refreshCatalog();
         };
