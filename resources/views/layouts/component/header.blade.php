@@ -1,6 +1,8 @@
 @php
     $integrationNotifications = collect();
     $integrationUnreadCount = 0;
+    $integrationOutgoingNotifications = collect();
+    $integrationOutgoingUnreadCount = 0;
     if (Auth::check() && Auth::user()->hasRole('employe')) {
         $integrationNotifications = \App\Models\IntegrationTransfer::incoming()
             ->with('lines')
@@ -40,7 +42,7 @@
                         <a class="nav-link position-relative" href="#" role="button" aria-expanded="false" title="Notifikasi permintaan stok" data-integration-notification-trigger>
                             <i class="bx bx-bell fs-4 text-white"></i>
                             @if($integrationUnreadCount)
-                                <span id="integration-notification-badge" class="integration-notification-badge badge rounded-pill bg-danger">{{ $integrationUnreadCount }}</span>
+                                <span id="integration-notification-badge" class="integration-notification-badge badge rounded-pill bg-danger">{{ $integrationUnreadCount + $integrationOutgoingUnreadCount }}</span>
                             @else
                                 <span id="integration-notification-badge" class="integration-notification-badge badge rounded-pill bg-danger d-none">0</span>
                             @endif
@@ -57,6 +59,12 @@
                                 @empty
                                     <div class="dropdown-item text-muted small">Belum ada permintaan baru dari PenjualanApp.</div>
                                 @endforelse
+                                @foreach($integrationOutgoingNotifications as $notification)
+                                    <a class="dropdown-item text-wrap border-bottom py-2" href="{{ route('employe.integration.outgoing') }}">
+                                        <div class="fw-semibold">{{ $notification->status === 'shipped' ? 'Barang dari PenjualanApp sudah dikirim' : 'Permintaan ke PenjualanApp ditolak' }}</div>
+                                        <small class="text-muted">{{ $notification->reference ?: 'Transfer #'.$notification->id }} · {{ $notification->lines->count() }} jenis barang · {{ strtoupper($notification->status) }}</small>
+                                    </a>
+                                @endforeach
                             </div>
                             @if(Auth::user()->hasRole('employe'))
                                 <a class="dropdown-item text-center small fw-semibold mt-1" href="{{ route('employe.integration.incoming') }}">Lihat permintaan masuk</a>
@@ -300,6 +308,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     @if(auth()->user()->hasRole('employe'))
     if (window.Echo) {
+        window.Echo.private('integration.rental.user.{{ auth()->id() }}')
+            .listen('.integration.transfer.shipped', function (event) {
+                showIntegrationDesktopNotification('shipped');
+                window.setTimeout(function () { window.location.reload(); }, 700);
+            })
+            .listen('.integration.transfer.rejected', function (event) {
+                showIntegrationDesktopNotification('rejected');
+                window.setTimeout(function () { window.location.reload(); }, 700);
+            });
+
         window.Echo.private('integration.rental.employe')
             .listen('.integration.transfer.requested', function (event) {
                 showIntegrationDesktopNotification(event?.status || 'pending');
