@@ -108,5 +108,70 @@
     </main>
 </div>
 @stack('scripts')
+<script>
+(function () {
+    function initAdhijasaSidebar() {
+        const shell = document.querySelector('.app-shell');
+        const sidebar = document.getElementById('appSidebar');
+        const toggle = document.getElementById('sidebarToggle');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        if (!shell || !sidebar || !toggle || toggle.dataset.sidebarBound === '1') return;
+        toggle.dataset.sidebarBound = '1';
+
+        const mobile = () => window.matchMedia('(max-width: 760px)').matches;
+        const setMobileOpen = (open) => {
+            sidebar.classList.toggle('sidebar-open', open);
+            backdrop?.classList.toggle('is-visible', open);
+            document.body.classList.toggle('sidebar-visible', open);
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+        };
+
+        toggle.addEventListener('click', function (event) {
+            event.preventDefault();
+            if (mobile()) {
+                setMobileOpen(!sidebar.classList.contains('sidebar-open'));
+                return;
+            }
+            const collapsed = shell.classList.toggle('sidebar-collapsed');
+            toggle.setAttribute('aria-expanded', String(!collapsed));
+            toggle.setAttribute('aria-label', collapsed ? 'Lebarkan sidebar' : 'Kecilkan sidebar');
+            toggle.title = collapsed ? 'Lebarkan sidebar' : 'Kecilkan sidebar';
+        });
+
+        backdrop?.addEventListener('click', () => setMobileOpen(false));
+        sidebar.querySelectorAll('.sidebar-group > summary').forEach((summary) => {
+            summary.addEventListener('click', function (event) {
+                if (!shell.classList.contains('sidebar-collapsed') || mobile()) return;
+                event.preventDefault();
+                const group = this.parentElement;
+                const opening = !group.open;
+                sidebar.querySelectorAll('.sidebar-group[open]').forEach((other) => {
+                    if (other !== group) other.open = false;
+                });
+                group.open = opening;
+            });
+        });
+
+        sidebar.querySelectorAll('.sidebar-group').forEach((group) => {
+            group.addEventListener('toggle', function () {
+                if (!shell.classList.contains('sidebar-collapsed') || mobile() || !group.open) return;
+                sidebar.querySelectorAll('.sidebar-group[open]').forEach((other) => {
+                    if (other !== group) other.open = false;
+                });
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            if (!mobile()) setMobileOpen(false);
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAdhijasaSidebar, { once: true });
+    } else {
+        initAdhijasaSidebar();
+    }
+})();
+</script>
 </body>
 </html>
