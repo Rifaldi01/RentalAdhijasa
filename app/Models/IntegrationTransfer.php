@@ -47,7 +47,7 @@ class IntegrationTransfer extends Model
                 \App\Support\IntegrationPush::send(
                     \App\Models\User::role('employe')->get(),
                     'Permintaan barang baru',
-                    'Ada permintaan barang dari PenjualanApp.',
+                    'Ada permintaan barang dari '.(IntegrationPartner::where('system_code', $transfer->requester_system)->value('name') ?: $transfer->requester_system).'.',
                     route('employe.integration.incoming'),
                     'rental-transfer-'.$transfer->transfer_uuid
                 );
@@ -64,7 +64,7 @@ class IntegrationTransfer extends Model
                     \App\Support\IntegrationPush::send(
                         \App\Models\User::role('employe')->get(),
                         'Permintaan retur barang',
-                        'Ada pengajuan retur barang dari PenjualanApp.',
+                        'Ada pengajuan retur barang dari '.(IntegrationPartner::where('system_code', $transfer->requester_system)->value('name') ?: $transfer->requester_system).'.',
                         route('employe.integration.incoming'),
                         'rental-return-'.$transfer->transfer_uuid
                     );
@@ -76,7 +76,9 @@ class IntegrationTransfer extends Model
                     \App\Support\IntegrationPush::send(
                         \App\Models\User::whereKey($transfer->requested_by)->get(),
                         $approved ? 'Permintaan barang disetujui' : 'Permintaan barang ditolak',
-                        $approved ? 'Permintaan barang Anda telah disetujui oleh RentalAdhijasa.' : 'Permintaan barang Anda ditolak oleh RentalAdhijasa.',
+                        $approved
+                            ? 'Permintaan barang Anda telah disetujui oleh '.(IntegrationPartner::where('system_code', $transfer->provider_system)->value('name') ?: $transfer->provider_system).'.'
+                            : 'Permintaan barang Anda ditolak oleh '.(IntegrationPartner::where('system_code', $transfer->provider_system)->value('name') ?: $transfer->provider_system).'.',
                         route('employe.integration.outgoing'),
                         'rental-result-'.$transfer->transfer_uuid
                     );
