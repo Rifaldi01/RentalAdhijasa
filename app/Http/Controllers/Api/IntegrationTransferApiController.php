@@ -15,9 +15,13 @@ use Illuminate\Validation\Rule;
 
 class IntegrationTransferApiController extends Controller
 {
-    public function catalog()
+    public function catalog(Request $request)
     {
-        $accessories = IntegrationAccessoryMapping::with('accessory')
+        $partner = $request->attributes->get('integration_partner');
+        $canRequestAccessories = !$partner || $partner->allows('request_accessories');
+        $canRequestItems = !$partner || $partner->allows('request_items');
+
+        $accessories = ($canRequestAccessories ? IntegrationAccessoryMapping::with('accessory') : IntegrationAccessoryMapping::whereRaw('1 = 0')->with('accessory'))
             ->where('remote_system', 'penjualan')
             ->get()
             ->filter(fn ($mapping) => $mapping->accessory && (int) $mapping->accessory->stok > 0)
@@ -29,7 +33,7 @@ class IntegrationTransferApiController extends Controller
                 'quantity' => (int) $mapping->accessory->stok,
             ])->values();
 
-        $items = Item::query()
+        $items = ($canRequestItems ? Item::query() : Item::whereRaw('1 = 0'))
             ->where('is_external', false)
             ->where('status', 0)
             ->whereNotNull('no_seri')
@@ -55,6 +59,7 @@ class IntegrationTransferApiController extends Controller
 
     public function store(Request $request)
     {
+        $partner = $request->attributes->get('integration_partner');
         $data = $request->validate([
             'transfer_uuid' => ['required', 'string', 'max:36', 'regex:/^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|REQ-[A-F0-9]{16})$/'],
             'requester_system' => ['required', 'string', 'max:50', Rule::in(['penjualan'])],
@@ -69,6 +74,13 @@ class IntegrationTransferApiController extends Controller
             'lines.*.serial_number' => ['nullable', 'string', 'max:100'],
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
+
+        foreach ($data['lines'] as $index => $line) {
+            if ($partner) {
+                $permission = $line['item_type'] === 'accessory' ? 'request_accessories' : 'request_items';
+                abort_unless($partner->allows($permission), 403, 'This integration partner is not allowed to request this item type.');
+            }
+        }
 
         $mappedLines = [];
         $itemSerials = [];
