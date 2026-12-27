@@ -2,14 +2,14 @@
     $integrationNotifications = collect();
     $integrationUnreadCount = 0;
     if (Auth::check() && Auth::user()->hasRole('employe')) {
-        $integrationNotifications = \\App\\Models\\IntegrationTransfer::incoming()
+        $integrationNotifications = \App\Models\IntegrationTransfer::incoming()
             ->with('lines')
             ->whereIn('status', ['pending', 'return_requested'])
             ->latest()
             ->take(6)
             ->get();
 
-        $integrationUnreadCount = \\App\\Models\\IntegrationTransfer::incoming()
+        $integrationUnreadCount = \App\Models\IntegrationTransfer::incoming()
             ->whereIn('status', ['pending', 'return_requested'])
             ->whereRaw("NOT EXISTS (SELECT 1 FROM integration_notification_reads r WHERE r.user_id = ? AND r.transfer_id = integration_transfers.id AND r.notification_type = CASE WHEN integration_transfers.status = 'return_requested' THEN 'return' ELSE 'request' END)", [Auth::id()])
             ->count();
