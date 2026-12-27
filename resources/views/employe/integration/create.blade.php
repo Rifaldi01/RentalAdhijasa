@@ -237,7 +237,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (field.classList.contains('field-quantity')) field.value = 1;
             else field.value = '';
         });
-        clone.querySelector('.catalog-item').selectedIndex = 0;
+        const clonedCatalogSelect = clone.querySelector('.catalog-item');
+        clonedCatalogSelect.selectedIndex = 0;
         clone.querySelector('.catalog-stock').textContent = '';
         clone.querySelectorAll('select').forEach(function (select) {
             select.classList.remove('select2-hidden-accessible');
@@ -245,8 +246,16 @@ document.addEventListener('DOMContentLoaded', function () {
             select.removeAttribute('aria-hidden');
             select.removeAttribute('tabindex');
         });
+        // Baris baru harus memiliki salinan katalog lengkap, bukan hanya opsi divisi aktif.
+        const sourceCatalogSelect = wrapper.querySelector('.integration-line .catalog-item');
+        if (sourceCatalogSelect && originalCatalogOptions.has(sourceCatalogSelect)) {
+            originalCatalogOptions.set(
+                clonedCatalogSelect,
+                originalCatalogOptions.get(sourceCatalogSelect).map(node => node.cloneNode(true))
+            );
+        }
         wrapper.appendChild(clone);
-        if (window.initializeSelect2) window.initializeSelect2(clone);
+        filterCatalog();
         index++;
     });
 
