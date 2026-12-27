@@ -60,7 +60,9 @@
                             <summary class="sidebar-group-toggle"><i class="bi bi-tools"></i><span>Maintenance & Service</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                             <div class="sidebar-submenu">
                                 <a href="{{ $maintenanceRoute && Route::has($maintenanceRoute) ? route($maintenanceRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('maintenances.*') ? 'active' : '' }}"><i class="bi bi-tools"></i><span>Maintenance Item</span></a>
-                                <a href="{{ route('maintenance-accessories.index') }}" class="sidebar-link {{ request()->routeIs('maintenance-accessories.*') ? 'active' : '' }}"><i class="bi bi-wrench-adjustable"></i><span>Maintenance Accessories</span></a>
+                                @if(Route::has('maintenance-accessories.index'))
+<a href="{{ route('maintenance-accessories.index') }}" class="sidebar-link {{ request()->routeIs('maintenance-accessories.*') ? 'active' : '' }}"><i class="bi bi-wrench-adjustable"></i><span>Maintenance Accessories</span></a>
+@endif
                                 <a href="{{ $serviceRoute && Route::has($serviceRoute) ? route($serviceRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('services.*') ? 'active' : '' }}"><i class="bi bi-gear-wide-connected"></i><span>Data Service</span></a>
                             </div>
                         </details>
@@ -71,11 +73,19 @@
                     <summary class="sidebar-group-toggle"><i class="bi bi-boxes"></i><span>Inventaris & Stok</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                     <div class="sidebar-submenu">
                         <a href="{{ $accessoryRoute && Route::has($accessoryRoute) ? route($accessoryRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('accessories.*') ? 'active' : '' }}"><i class="bi bi-boxes"></i><span>Data Accessories</span></a>
-                        <a href="{{ route('stock-movements.index') }}" class="sidebar-link {{ request()->routeIs('stock-movements.*') ? 'active' : '' }}"><i class="bi bi-clock-history"></i><span>Riwayat Stok</span></a>
+                        @if(Route::has('stock-movements.index'))
+<a href="{{ route('stock-movements.index') }}" class="sidebar-link {{ request()->routeIs('stock-movements.*') ? 'active' : '' }}"><i class="bi bi-clock-history"></i><span>Riwayat Stok</span></a>
+@endif
                         <a href="{{ $itemRoute && Route::has($itemRoute) ? route($itemRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('items.*') ? 'active' : '' }}"><i class="bi bi-upc-scan"></i><span>Data Item</span></a>
-                        <a href="{{ route('transfers.index') }}" class="sidebar-link {{ request()->routeIs('transfers.*') ? 'active' : '' }}"><i class="bi bi-arrow-left-right"></i><span>Transfer Stok</span></a>
-                        <a href="{{ route('rental-divisi.index') }}" class="sidebar-link {{ request()->routeIs('rental-divisi.*') ? 'active' : '' }}"><i class="bi bi-building-check"></i><span>Peminjaman Divisi</span></a>
-                        <a href="{{ route('divisions.index') }}" class="sidebar-link {{ request()->routeIs('divisions.*') ? 'active' : '' }}"><i class="bi bi-building"></i><span>Divisi</span></a>
+                        @if(Route::has('transfers.index'))
+<a href="{{ route('transfers.index') }}" class="sidebar-link {{ request()->routeIs('transfers.*') ? 'active' : '' }}"><i class="bi bi-arrow-left-right"></i><span>Transfer Stok</span></a>
+@endif
+                        @if(Route::has('rental-divisi.index'))
+<a href="{{ route('rental-divisi.index') }}" class="sidebar-link {{ request()->routeIs('rental-divisi.*') ? 'active' : '' }}"><i class="bi bi-building-check"></i><span>Peminjaman Divisi</span></a>
+@endif
+                        @if(Route::has('divisions.index'))
+<a href="{{ route('divisions.index') }}" class="sidebar-link {{ request()->routeIs('divisions.*') ? 'active' : '' }}"><i class="bi bi-building"></i><span>Divisi</span></a>
+@endif
                         <a href="{{ $categoryRoute && Route::has($categoryRoute) ? route($categoryRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('categories.*') ? 'active' : '' }}"><i class="bi bi-tags"></i><span>Kategori</span></a>
                     </div>
                 </details>
@@ -84,7 +94,9 @@
                     <details class="sidebar-group" {{ request()->routeIs('banks.*', 'reports.*') ? 'open' : '' }}>
                         <summary class="sidebar-group-toggle"><i class="bi bi-graph-up-arrow"></i><span>Laporan & Keuangan</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                         <div class="sidebar-submenu">
-                            <a href="{{ route('banks.index') }}" class="sidebar-link {{ request()->routeIs('banks.*') ? 'active' : '' }}"><i class="bi bi-bank"></i><span>Data Bank</span></a>
+                            @if(Route::has('banks.index'))
+<a href="{{ route('banks.index') }}" class="sidebar-link {{ request()->routeIs('banks.*') ? 'active' : '' }}"><i class="bi bi-bank"></i><span>Data Bank</span></a>
+@endif
                             <a href="{{ $reportRoute && Route::has($reportRoute) ? route($reportRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('reports.*') ? 'active' : '' }}"><i class="bi bi-bar-chart"></i><span>Laporan</span></a>
                         </div>
                     </details>
@@ -115,7 +127,9 @@
             <header class="topbar">
                 <button class="sidebar-toggle-button" id="sidebarToggle" type="button" aria-label="Kecilkan sidebar" aria-controls="appSidebar" aria-expanded="true" title="Kecilkan / lebarkan sidebar"><i class="bi bi-layout-sidebar-inset"></i></button>
                 <div class="breadcrumb-line"><span>Workspace</span><i class="bi bi-chevron-right"></i><strong>@yield('breadcrumb', 'Dashboard')</strong></div>
-                <div class="topbar-right"><a href="{{ route('notifications.index') }}" class="topbar-date position-relative text-decoration-none" title="Notifikasi"><i class="bi bi-bell"></i> Notifikasi @if(auth()->user()->unreadNotifications()->count())<span class="badge text-bg-danger">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a><span class="system-status"><span></span> Sistem aktif</span><div class="topbar-date"><i class="bi bi-calendar3"></i> {{ now()->translatedFormat('d F Y') }}</div></div>
+                <div class="topbar-right">@if(Route::has('notifications.index'))
+<a href="{{ route('notifications.index') }}" class="topbar-date position-relative text-decoration-none" title="Notifikasi"><i class="bi bi-bell"></i> Notifikasi @if(auth()->user()->unreadNotifications()->count())<span class="badge text-bg-danger">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a>
+@endif<span class="system-status"><span></span> Sistem aktif</span><div class="topbar-date"><i class="bi bi-calendar3"></i> {{ now()->translatedFormat('d F Y') }}</div></div>
             </header>
         @endauth
         <div class="page-content {{ auth()->check() ? '' : 'guest-content' }}">
