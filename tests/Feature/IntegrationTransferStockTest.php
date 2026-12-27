@@ -171,7 +171,7 @@ class IntegrationTransferStockTest extends TestCase
         $this->assertDatabaseHas('items', ['id' => $stock[1], 'is_external' => 0]);
 
         $this->actingAs($this->employe(), 'web')
-            ->patch('/employe/integrasi/'.$transfer->id.'/confirm-return')
+            ->post('/employe/integrasi/'.$transfer->id.'/confirm-return')
             ->assertStatus(409);
 
         $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 10]);
