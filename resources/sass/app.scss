@@ -308,3 +308,12 @@ a { text-decoration:none; }
     .app-shell.sidebar-collapsed .sidebar-group-toggle { justify-content: flex-start; gap: 13px; padding: 0 12px; }
     .app-shell.sidebar-collapsed .sidebar-submenu { display: block; position: static; width: auto; padding: 0; border: 0; background: transparent; box-shadow: none; }
 }
+
+@media (max-width: 991.98px) {
+    .sidebar-backdrop { display: none; }
+    .app-shell.sidebar-mobile-open .sidebar-backdrop {
+        position: fixed; inset: 0; z-index: 29; display: block;
+        background: rgba(7, 19, 63, .42);
+    }
+    .app-shell.sidebar-mobile-open .sidebar { box-shadow: 12px 0 35px rgba(0,0,0,.18); }
+}
