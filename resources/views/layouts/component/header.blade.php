@@ -344,11 +344,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         window.Echo.private('integration.rental.employe')
             .listen('.integration.transfer.requested', function (event) {
-                showIntegrationDesktopNotification(event?.status || 'pending');
+
                 window.setTimeout(function () { window.location.reload(); }, 700);
             })
             .listen('.integration.transfer.return.requested', function (event) {
-                showIntegrationDesktopNotification(event?.status || 'return_requested');
+
                 window.setTimeout(function () { window.location.reload(); }, 700);
             });
     }
