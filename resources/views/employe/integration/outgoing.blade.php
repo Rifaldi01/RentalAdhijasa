@@ -1,8 +1,8 @@
 @extends('layouts.master')
-@section('title', 'Permintaan ke Penjualan')
+@section('title', 'Permintaan ke Aplikasi Lain')
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <div><h4 class="mb-1">Permintaan ke PenjualanApp</h4><p class="text-muted mb-0">Permintaan Accessories dan Items dari gudang Rental.</p></div>
+    <div><h4 class="mb-1">Permintaan ke Aplikasi Lain</h4><p class="text-muted mb-0">Pantau permintaan Accessories dan Item yang dikirim ke aplikasi tujuan.</p></div>
     <a href="{{ route('employe.integration.create') }}" class="btn btn-primary"><i class="bx bx-plus"></i> Buat Permintaan</a>
 </div>
 <div class="card"><div class="card-body">
@@ -23,9 +23,9 @@
                     @if($transfer->status === 'shipped')
                     <form method="POST" action="{{ route('employe.integration.receive', $transfer) }}">@csrf<button class="btn btn-sm btn-success" onclick="return confirm('Konfirmasi barang sudah diterima?')">Konfirmasi Terima</button></form>
                     @elseif($transfer->status === 'received' && !data_get($transfer->metadata, 'status_sync_error'))
-                    <form method="POST" action="{{ route('employe.integration.return', $transfer) }}">@csrf<button class="btn btn-sm btn-outline-warning" onclick="return confirm('Ajukan retur ke PenjualanApp? Stok baru berubah setelah dikonfirmasi PenjualanApp.')">Ajukan Retur</button></form>
+                    <form method="POST" action="{{ route('employe.integration.return', $transfer) }}">@csrf<button class="btn btn-sm btn-outline-warning" onclick="return confirm('Ajukan retur ke {{ $partners->get($transfer->provider_system)?->name ?? $transfer->provider_system }}? Stok baru berubah setelah dikonfirmasi aplikasi tujuan.')">Ajukan Retur</button></form>
                     @elseif($transfer->status === 'return_requested')
-                    <span class="text-warning">Menunggu konfirmasi retur PenjualanApp</span>
+                    <span class="text-warning">Menunggu konfirmasi retur aplikasi tujuan</span>
                     @elseif($transfer->status === 'return_accepted')
                     <span class="text-success">Retur dikonfirmasi kedua pihak</span>
                     @else <span class="text-muted">-</span> @endif
