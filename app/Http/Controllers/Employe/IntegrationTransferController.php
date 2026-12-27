@@ -63,6 +63,9 @@ class IntegrationTransferController extends Controller
                     $catalog['accessories'] = $response->json('accessories', []);
                     $catalog['items'] = $response->json('items', []);
                     $catalog['divisions'] = $response->json('divisions', []);
+                    $partner = IntegrationPartner::where('system_code', $selectedTarget)->where('is_active', true)->first();
+                    if ($partner && !$partner->allows('provide_accessories')) $catalog['accessories'] = [];
+                    if ($partner && !$partner->allows('provide_items')) $catalog['items'] = [];
                 } else {
                     $catalogError = 'Katalog '.$selectedTarget.' tidak dapat dimuat (HTTP '.$response->status().').';
                 }
@@ -100,9 +103,14 @@ class IntegrationTransferController extends Controller
         ]);
 
         $targetSystem = $validated['target_system'];
+        $configuredPartner = IntegrationPartner::where('system_code', $targetSystem)->where('is_active', true)->first();
         $mappedLines = [];
         $itemSerials = [];
         foreach ($validated['lines'] as $index => $line) {
+            if ($configuredPartner) {
+                $permission = $line['item_type'] === 'accessory' ? 'provide_accessories' : 'provide_items';
+                abort_unless($configuredPartner->allows($permission), 403, 'Partner belum diberi izin menyediakan jenis barang ini.');
+            }
             if ($line['item_type'] === 'item') {
                 if (empty($line['serial_number']) || (int) $line['quantity'] !== 1) {
                     return back()->withInput()->withErrors(['lines' => 'Setiap Item wajib memiliki nomor seri dan diajukan satu unit per nomor seri.']);
