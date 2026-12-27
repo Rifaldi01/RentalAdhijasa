@@ -16,7 +16,7 @@
 <div class="container-fluid mapping-page">
     <div class="mapping-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div><div class="small text-uppercase fw-bold mb-2" style="color:#6b5aa6">Integrasi antar aplikasi</div><h3 class="fw-bold mb-1">Mapping Accessories</h3><p class="text-muted mb-0">Hubungkan accessories RentalAdhijasa dengan pasangan barang di PenjualanApp.</p></div>
-        <a href="{{ route('employe.integration.mapping.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Kembali</a>
+        <a href="{{ route('employe.integration.mapping') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Kembali</a>
     </div>
     @if($errors->any())<div class="alert alert-danger border-0 shadow-sm"><i class="fas fa-exclamation-circle me-1"></i> {{ $errors->first() }}</div>@endif
     @if(session('success'))<div class="alert alert-success border-0 shadow-sm"><i class="fas fa-check-circle me-1"></i> {{ session('success') }}</div>@endif
