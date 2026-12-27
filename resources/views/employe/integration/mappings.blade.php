@@ -12,7 +12,9 @@
     <div class="card"><div class="card-header"><strong>Hubungkan Accessories</strong></div><div class="card-body">
         <form method="POST" action="{{ route('employe.integration.mapping.accessory.store') }}">@csrf
             <div class="mb-3"><label class="form-label">Accessories RentalAdhijasa</label><select name="accessories_id" id="mapping-local-accessory" class="form-select select2" data-placeholder="Cari nama Accessories RentalAdhijasa" required><option value="">Cari Accessories RentalAdhijasa</option>@foreach($accessories as $accessory)<option value="{{ $accessory->id }}" @selected(old('accessories_id') == $accessory->id)>{{ $accessory->name }}</option>@endforeach</select></div>
-            <div class="mb-3"><label class="form-label">Pasangan Accessories PenjualanApp</label><select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" data-placeholder="Cari nama atau kode Accessories PenjualanApp" required><option value="">Cari Accessories PenjualanApp</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" @selected(old('remote_accessories_id') == $item['remote_item_id'])>{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select></div>
+            <div class="mb-3"><label class="form-label">Aplikasi Tujuan</label><select id="mapping-target-app" class="form-select" required><option value="">Pilih aplikasi tujuan</option><option value="penjualan">PenjualanApp</option></select></div>
+            <div class="mb-3" id="mapping-division-wrap" style="display:none"><label class="form-label">Divisi PenjualanApp</label><select id="mapping-division" class="form-select select2" required><option value="">Pilih divisi</option>@foreach($remoteDivisions as $division)<option value="{{ $division['id'] }}">{{ $division['name'] }}</option>@endforeach</select></div>
+            <div class="mb-3" id="mapping-remote-wrap" style="display:none"><label class="form-label">Accessories PenjualanApp</label><select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" required><option value="">Pilih barang</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" data-division="{{ $item['division_id'] }}">{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select></div>
             <div class="alert alert-info py-2 small">Sistem menyarankan pasangan berdasarkan kemiripan nama/kode. Periksa kesamaan barang sebelum konfirmasi. Proses mapping tidak mengubah stok.</div>
             <div id="mapping-suggestion" class="small text-primary mb-3" aria-live="polite"></div>
             <button class="btn btn-primary" {{ empty($remoteAccessories) ? 'disabled' : '' }}>Konfirmasi Mapping</button>
@@ -30,7 +32,21 @@ document.addEventListener('DOMContentLoaded', function () {
     const local = document.getElementById('mapping-local-accessory');
     const remote = document.getElementById('mapping-remote-accessory');
     const output = document.getElementById('mapping-suggestion');
-    if (!local || !remote || !output) return;
+    const target = document.getElementById('mapping-target-app');
+    const division = document.getElementById('mapping-division');
+    const divisionWrap = document.getElementById('mapping-division-wrap');
+    const remoteWrap = document.getElementById('mapping-remote-wrap');
+    if (!local || !remote || !output || !target || !division) return;
+    const refreshCatalog = function () {
+        const enabled = target.value === 'penjualan' && !!division.value;
+        divisionWrap.style.display = target.value === 'penjualan' ? '' : 'none';
+        remoteWrap.style.display = enabled ? '' : 'none';
+        Array.from(remote.options).forEach(option => { if (option.value) option.hidden = !enabled || option.dataset.division !== division.value; });
+        remote.value = ''; output.textContent = '';
+    };
+    target.addEventListener('change', refreshCatalog);
+    division.addEventListener('change', refreshCatalog);
+    refreshCatalog();
     const normalize = value => (value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     const score = (left, right) => {
         const a = normalize(left).split(' ').filter(Boolean);
