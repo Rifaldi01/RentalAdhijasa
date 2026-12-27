@@ -26,7 +26,7 @@ class IntegrationMappingApiController extends Controller
             'serial_number' => ['nullable', 'string', 'max:100'],
         ]);
 
-        return DB::transaction(function () use ($data) {
+        return DB::transaction(function () use ($data, $remoteSystem) {
             if ($data['item_type'] === 'accessory') {
                 abort_unless(Accessories::whereKey($data['local_item_id'])->exists(), 422, 'Accessories Rental tidak ditemukan.');
                 abort_if(IntegrationItemMapping::where('integration_uuid', $data['integration_uuid'])->exists(), 409, 'UUID sudah dipakai mapping Item.');
