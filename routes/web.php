@@ -19,8 +19,9 @@ Route::get('/', function () {
 Auth::routes([
     'register' => false
 ]);
-Route::group(['middleware' => ['auth:web'], 'prefix' => 'employe'], function () {
-    Route::resource('/profile/edit', EditController::class)->names('profile.edit');
+Route::middleware('auth:web')->group(function () {
+    Route::get('/profile', [EditController::class, 'editOwn'])->name('profile.self.edit');
+    Route::put('/profile', [EditController::class, 'updateOwn'])->name('profile.self.update');
 });
 
 Route::group(['middleware' => ['auth:web', 'role:employe'], 'prefix' => 'employe'], function () {
