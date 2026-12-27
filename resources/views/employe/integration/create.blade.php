@@ -120,63 +120,73 @@ document.addEventListener('DOMContentLoaded', function () {
     const divisionSelect = document.getElementById('division-id');
     let index = 1;
 
+    // Simpan katalog asli setiap baris. Daftar yang ditampilkan selalu dibangun ulang
+    // dari divisi terpilih, sehingga opsi divisi lain benar-benar tidak ada di dropdown.
+    const originalCatalogOptions = new WeakMap();
+
     function filterCatalog() {
-        // Ambil value dari elemen native agar tetap konsisten dengan Select2.
-        const divisionId = String(
-            (divisionSelect.options[divisionSelect.selectedIndex] || {}).value || ''
-        );
+        const divisionId = String(divisionSelect.value || '');
         const catalogUnavailable = {{ $catalogError ? 'true' : 'false' }};
 
         wrapper.querySelectorAll('.catalog-item').forEach(function (select) {
+            if (!originalCatalogOptions.has(select)) {
+                originalCatalogOptions.set(select, Array.from(select.children).map(function (node) {
+                    return node.cloneNode(true);
+                }));
+            }
+
             const previousValue = select.value;
             const wasSelect2 = window.jQuery
                 && window.jQuery.fn.select2
                 && window.jQuery(select).hasClass('select2-hidden-accessible');
 
-            // Select2 tidak selalu memperbarui daftar opsi tersembunyi secara otomatis.
             if (wasSelect2) {
                 window.jQuery(select).select2('destroy');
             }
 
+            // Bangun ulang dropdown: hanya barang dengan divisi_id yang sama yang dimasukkan.
+            select.replaceChildren();
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = 'Pilih barang';
+            select.appendChild(placeholder);
+
             let matchingOptions = 0;
-            Array.from(select.options).forEach(function (option) {
-                if (!option.dataset.type) return;
+            originalCatalogOptions.get(select).forEach(function (group) {
+                if (group.tagName !== 'OPTGROUP') return;
 
-                const matchesDivision = divisionId
-                    && String(option.dataset.divisionId || '') === divisionId;
+                const filteredGroup = group.cloneNode(false);
+                Array.from(group.children).forEach(function (option) {
+                    if (divisionId && String(option.dataset.divisionId || '') === divisionId) {
+                        filteredGroup.appendChild(option.cloneNode(true));
+                        matchingOptions++;
+                    }
+                });
 
-                option.hidden = !matchesDivision;
-                option.disabled = false;
-
-                if (matchesDivision) matchingOptions++;
+                if (filteredGroup.children.length) {
+                    select.appendChild(filteredGroup);
+                }
             });
 
-            const selected = select.options[select.selectedIndex];
-            if (selected && selected.dataset.type && (
-                !divisionId || String(selected.dataset.divisionId || '') !== divisionId
-            )) {
+            select.disabled = catalogUnavailable || !divisionId;
+            if (previousValue && !Array.from(select.options).some(option => option.value === previousValue)) {
                 select.value = '';
-                updateRow(select.closest('.integration-line'));
             }
 
-            // Jangan disable select hanya karena Select2 belum menangkap perubahan divisi.
-            // Select hanya dikunci bila katalog gagal dimuat dari PenjualanApp.
-            select.disabled = catalogUnavailable;
-
-            if (window.initializeSelect2) {
-                window.initializeSelect2(select);
-            }
-
-            const stockLabel = select.closest('.integration-line').querySelector('.catalog-stock');
-            if (!catalogUnavailable && divisionId && matchingOptions === 0 && !select.value) {
-                stockLabel.textContent = 'Tidak ada barang tersedia atau terdaftar untuk divisi ini.';
+            const row = select.closest('.integration-line');
+            const stockLabel = row.querySelector('.catalog-stock');
+            if (!catalogUnavailable && divisionId && matchingOptions === 0) {
+                stockLabel.textContent = 'Tidak ada barang tersedia pada divisi ini.';
             } else if (!select.value) {
                 stockLabel.textContent = '';
             }
 
-            // Pastikan pilihan lama tidak tertinggal setelah filter divisi berubah.
-            if (previousValue !== select.value && window.jQuery) {
-                window.jQuery(select).trigger('change');
+            updateRow(row);
+            if (window.initializeSelect2) {
+                window.initializeSelect2(select);
+            }
+            if (window.jQuery) {
+                window.jQuery(select).trigger('change.select2');
             }
         });
     }
