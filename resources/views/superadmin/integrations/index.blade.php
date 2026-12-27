@@ -49,6 +49,11 @@
                 <input type="url" name="base_url" class="form-control" placeholder="https://penjualan.example.com">
             </div>
             <div class="col-12">
+                <label class="form-label">API Key aplikasi tujuan</label>
+                <input type="password" name="remote_api_key" class="form-control" autocomplete="new-password" placeholder="Masukkan API Key yang diterbitkan aplikasi tujuan">
+                <small class="text-muted">Key ini digunakan RentalAdhijasa untuk membaca katalog dan menyinkronkan mapping ke aplikasi tujuan.</small>
+            </div>
+            <div class="col-12">
                 <div class="row g-2">
                     @foreach(['can_request_accessories' => 'Boleh meminta Accessories', 'can_request_items' => 'Boleh meminta Item', 'can_provide_accessories' => 'Boleh menyediakan Accessories', 'can_provide_items' => 'Boleh menyediakan Item'] as $field => $label)
                         <div class="col-md-6 col-xl-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="{{ $field }}" value="1"><span class="form-check-label">{{ $label }}</span></label></div>
@@ -74,6 +79,7 @@
                     @csrf @method('PUT')
                     <div class="col-md-8"><label class="form-label">Base URL</label><input type="url" name="base_url" class="form-control" value="{{ $partner->base_url }}" placeholder="https://..."></div>
                     <div class="col-md-4 d-flex align-items-end"><label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="is_active" value="1" @checked($partner->is_active)><span class="form-check-label">Koneksi aktif</span></label></div>
+                    <div class="col-12"><label class="form-label">Ganti API Key aplikasi tujuan <span class="text-muted">(kosongkan jika tidak berubah)</span></label><input type="password" name="remote_api_key" class="form-control" autocomplete="new-password" placeholder="API Key baru"><small class="text-muted">Disimpan terenkripsi.</small></div>
                     <div class="col-12"><strong class="small">Hak akses</strong></div>
                     @foreach(['request_accessories' => 'Boleh meminta Accessories', 'request_items' => 'Boleh meminta Item', 'provide_accessories' => 'Boleh menyediakan Accessories', 'provide_items' => 'Boleh menyediakan Item'] as $permission => $label)
                         <div class="col-md-6 col-xl-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="can_{{ $permission }}" value="1" @checked(data_get($partner->permissions, $permission, false))><span class="form-check-label">{{ $label }}</span></label></div>
