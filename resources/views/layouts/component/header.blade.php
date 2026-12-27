@@ -56,7 +56,7 @@
                     <li class="nav-item position-relative">
                         <a class="nav-link position-relative" href="#" role="button" aria-expanded="false" title="Notifikasi permintaan stok" data-integration-notification-trigger>
                             <i class="bx bx-bell fs-4 text-white"></i>
-                            @if($integrationUnreadCount)
+                            @if($integrationUnreadCount + $integrationOutgoingUnreadCount)
                                 <span id="integration-notification-badge" class="integration-notification-badge badge rounded-pill bg-danger">{{ $integrationUnreadCount + $integrationOutgoingUnreadCount }}</span>
                             @else
                                 <span id="integration-notification-badge" class="integration-notification-badge badge rounded-pill bg-danger d-none">0</span>
