@@ -144,7 +144,7 @@ class IntegrationTransferStockTest extends TestCase
         Http::fake(['*' => Http::response(['status' => 'shipped'], 200)]);
 
         $this->actingAs($user, 'web')
-            ->patch('/employe/integrasi/'.$transfer->id.'/approve')
+            ->post('/employe/integrasi/'.$transfer->id.'/approve')
             ->assertStatus(302);
 
         $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 7]);
@@ -163,7 +163,7 @@ class IntegrationTransferStockTest extends TestCase
         config(['services.stock_integration.shared_secret' => 'test-secret']);
 
         $this->actingAs($user, 'web')
-            ->patch('/employe/integrasi/'.$transfer->id.'/confirm-return')
+            ->post('/employe/integrasi/'.$transfer->id.'/confirm-return')
             ->assertStatus(302);
 
         $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 10]);
