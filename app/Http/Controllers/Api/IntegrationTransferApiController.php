@@ -56,7 +56,7 @@ class IntegrationTransferApiController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'transfer_uuid' => ['required', 'uuid'],
+            'transfer_uuid' => ['required', 'string', 'max:36', 'regex:/^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|REQ-[A-F0-9]{16})$/'],
             'requester_system' => ['required', 'string', 'max:50', Rule::in(['penjualan'])],
             'provider_system' => ['required', Rule::in(['rental'])],
             'reference' => ['nullable', 'string', 'max:100'],
