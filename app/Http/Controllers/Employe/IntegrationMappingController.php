@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Accessories;
 use App\Models\IntegrationAccessoryMapping;
 use App\Models\IntegrationItemMapping;
+use App\Models\IntegrationPartner;
 use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,8 +21,9 @@ class IntegrationMappingController extends Controller
         $remoteAccessories = [];
         $remoteDivisions = [];
         $catalogError = null;
-        $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
-        $secret = (string) config('services.stock_integration.shared_secret');
+        $connection = $this->penjualanConnection();
+        $baseUrl = $connection['base_url'];
+        $secret = $connection['api_key'];
 
         if ($baseUrl === '' || $secret === '') {
             $catalogError = 'Konfigurasi koneksi PenjualanApp belum lengkap.';
@@ -165,6 +167,27 @@ class IntegrationMappingController extends Controller
             report($exception);
             return 'PenjualanApp tidak dapat dihubungi. Mapping tidak disimpan di Rental.';
         }
+    }
+
+    private function penjualanConnection(): array
+    {
+        $partner = IntegrationPartner::query()
+            ->where('system_code', 'penjualan')
+            ->where('is_active', true)
+            ->first();
+
+        if ($partner) {
+            return [
+                'base_url' => rtrim((string) $partner->base_url, '/'),
+                'api_key' => (string) $partner->remote_api_key,
+            ];
+        }
+
+        // Backward compatibility while existing .env credentials are migrated.
+        return [
+            'base_url' => rtrim((string) config('services.stock_integration.penjualan_url'), '/'),
+            'api_key' => (string) config('services.stock_integration.shared_secret'),
+        ];
     }
 
     public function destroyAccessory(IntegrationAccessoryMapping $mapping)
