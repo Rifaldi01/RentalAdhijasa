@@ -33,7 +33,7 @@ class IntegrationMappingController extends Controller
                 } else {
                     $catalogError = 'Katalog PenjualanApp gagal dimuat (HTTP '.$response->status().').';
                 }
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 report($exception);
                 $catalogError = 'PenjualanApp tidak dapat dihubungi. Periksa koneksi API.';
             }
