@@ -269,6 +269,22 @@ class IntegrationTransferApiController extends Controller
                 'Invalid transfer status transition.'
             );
 
+            if ($transfer->direction === 'outgoing' && $data['status'] === 'return_accepted') {
+                abort_if($transfer->stock_returned_at, 409, 'Stok retur sudah pernah diproses.');
+                foreach ($transfer->lines as $line) {
+                    if ($line->item_type === 'accessory') {
+                        $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
+                        abort_if((int) $accessory->stok < (int) $line->quantity, 422, 'Stok '.$accessory->name.' tidak cukup untuk retur.');
+                        $accessory->decrement('stok', (int) $line->quantity);
+                    } else {
+                        $item = Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail();
+                        abort_unless(!$item->is_external, 422, 'Item tidak berada pada stok RentalAdhijasa.');
+                        $item->update(['is_external' => true]);
+                    }
+                }
+                $transfer->stock_returned_at = now();
+            }
+
 
 
             if ($transfer->direction === 'outgoing' && $data['status'] === 'return_accepted') {
@@ -286,6 +302,7 @@ class IntegrationTransferApiController extends Controller
             }
 
             $updates = ['status' => $data['status']];
+            if ($transfer->stock_returned_at) $updates['stock_returned_at'] = $transfer->stock_returned_at;
             if ($transfer->stock_returned_at) $updates['stock_returned_at'] = $transfer->stock_returned_at;
             if (in_array($data['status'], ['approved', 'shipped'], true)) $updates['approved_at'] = now();
             if ($data['status'] === 'shipped') $updates['shipped_at'] = now();
