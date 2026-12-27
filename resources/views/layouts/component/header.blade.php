@@ -15,6 +15,21 @@
             ->whereIn('status', ['pending', 'return_requested'])
             ->whereRaw("NOT EXISTS (SELECT 1 FROM integration_notification_reads r WHERE r.user_id = ? AND r.transfer_id = integration_transfers.id AND r.notification_type = CASE WHEN integration_transfers.status = 'return_requested' THEN 'return' ELSE 'request' END)", [Auth::id()])
             ->count();
+
+        // Status SHIPPED/REJECTED dari permintaan yang dibuat user ini adalah notifikasi keluar.
+        $integrationOutgoingNotifications = \\App\\Models\\IntegrationTransfer::outgoing()
+            ->with('lines')
+            ->where('requested_by', Auth::id())
+            ->whereIn('status', ['shipped', 'rejected'])
+            ->latest()
+            ->take(6)
+            ->get();
+
+        $integrationOutgoingUnreadCount = \\App\\Models\\IntegrationTransfer::outgoing()
+            ->where('requested_by', Auth::id())
+            ->whereIn('status', ['shipped', 'rejected'])
+            ->whereRaw("NOT EXISTS (SELECT 1 FROM integration_notification_reads r WHERE r.user_id = ? AND r.transfer_id = integration_transfers.id AND r.notification_type = 'outgoing_status')", [Auth::id()])
+            ->count();
     }
 @endphp
 <header>
