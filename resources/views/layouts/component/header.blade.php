@@ -1,13 +1,18 @@
 @php
     $integrationNotifications = collect();
+    $integrationUnreadCount = 0;
     if (Auth::check() && Auth::user()->hasRole('employe')) {
-        $integrationNotifications = \App\Models\IntegrationTransfer::incoming()
+        $integrationNotifications = \\App\\Models\\IntegrationTransfer::incoming()
             ->with('lines')
             ->whereIn('status', ['pending', 'return_requested'])
-            ->whereRaw("NOT EXISTS (SELECT 1 FROM integration_notification_reads r WHERE r.user_id = ? AND r.transfer_id = integration_transfers.id AND r.notification_type = CASE WHEN integration_transfers.status = 'return_requested' THEN 'return' ELSE 'request' END)", [Auth::id()])
             ->latest()
             ->take(6)
             ->get();
+
+        $integrationUnreadCount = \\App\\Models\\IntegrationTransfer::incoming()
+            ->whereIn('status', ['pending', 'return_requested'])
+            ->whereRaw("NOT EXISTS (SELECT 1 FROM integration_notification_reads r WHERE r.user_id = ? AND r.transfer_id = integration_transfers.id AND r.notification_type = CASE WHEN integration_transfers.status = 'return_requested' THEN 'return' ELSE 'request' END)", [Auth::id()])
+            ->count();
     }
 @endphp
 <header>
@@ -34,8 +39,8 @@
                     <li class="nav-item position-relative">
                         <a class="nav-link position-relative" href="#" role="button" aria-expanded="false" title="Notifikasi permintaan stok" data-integration-notification-trigger>
                             <i class="bx bx-bell fs-4 text-white"></i>
-                            @if($integrationNotifications->count())
-                                <span id="integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $integrationNotifications->count() }}</span>
+                            @if($integrationUnreadCount)
+                                <span id="integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $integrationUnreadCount }}</span>
                             @else
                                 <span id="integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
                             @endif
