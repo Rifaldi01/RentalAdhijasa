@@ -20,6 +20,9 @@ class IntegrationMappingController extends Controller
     {
         $partners = IntegrationPartner::query()->where('is_active', true)
             ->whereIn('system_code', ['penjualan', 'rentaldhyas', 'rentaldnd'])->orderBy('name')->get();
+        if (!$partners->contains('system_code', 'penjualan') && config('services.stock_integration.penjualan_url')) {
+            $partners->push(new IntegrationPartner(['system_code' => 'penjualan', 'name' => 'PenjualanApp']));
+        }
         $selectedTarget = (string) $request->query('target_system', 'penjualan');
         $remoteAccessories = [];
         $remoteDivisions = [];
