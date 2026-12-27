@@ -56,7 +56,7 @@
         </div>
         <div class="col-12">
             <div class="card mapping-panel"><div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2"><div><h5 class="fw-bold mb-0">Mapping tersimpan</h5><small class="text-muted">Daftar pasangan barang yang sudah terhubung.</small></div><span class="badge bg-light text-dark border">{{ $accessoryMappings->total() }} mapping</span></div>
-                <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th class="ps-3">Accessories RentalAdhijasa</th><th>Accessories PenjualanApp</th><th>UUID Integrasi</th><th class="text-end pe-3">Aksi</th></tr></thead><tbody>
+                <div class="card-body p-0"><div class="table-responsive"><table id="savedAccessoryMappings" class="table table-hover align-middle mb-0"><thead><tr><th class="ps-3">Accessories RentalAdhijasa</th><th>Accessories PenjualanApp</th><th>UUID Integrasi</th><th class="text-end pe-3">Aksi</th></tr></thead><tbody>
                     @forelse($accessoryMappings as $mapping)
                         @php($remoteMatch = collect($remoteAccessories)->firstWhere('remote_item_id', $mapping->remote_accessories_id))
                         <tr><td class="ps-3 fw-semibold">{{ $mapping->accessory?->name ?? 'Barang tidak tersedia' }}</td><td>{{ $remoteMatch['name'] ?? 'ID '.$mapping->remote_accessories_id }}</td><td><span class="mapping-uuid">{{ $mapping->integration_uuid }}</span></td><td class="text-end pe-3"><form method="POST" action="{{ route('employe.integration.mapping.accessory.destroy', $mapping) }}" onsubmit="return confirm('Hapus mapping ini?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash-alt me-1"></i> Hapus</button></form></td></tr>
@@ -186,5 +186,33 @@
         initMappingSelectors();
     }
 })();
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable) {
+        const table = window.jQuery('#savedAccessoryMappings');
+        if (table.length && !window.jQuery.fn.DataTable.isDataTable(table[0])) {
+            table.DataTable({
+                pageLength: 10,
+                lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
+                ordering: true,
+                searching: true,
+                responsive: true,
+                autoWidth: false,
+                language: {
+                    search: 'Cari:',
+                    lengthMenu: 'Tampilkan _MENU_ data',
+                    info: 'Menampilkan _START_–_END_ dari _TOTAL_ mapping',
+                    infoEmpty: 'Belum ada mapping',
+                    zeroRecords: 'Mapping tidak ditemukan',
+                    emptyTable: 'Belum ada mapping tersimpan',
+                    paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
+                },
+                columnDefs: [{ targets: -1, orderable: false, searchable: false }]
+            });
+        }
+    }
+});
 </script>
 @endsection
