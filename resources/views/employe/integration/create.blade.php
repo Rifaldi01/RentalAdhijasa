@@ -2,8 +2,8 @@
 @section('title', 'Buat Permintaan Stok')
 @section('content')
 <div class="mb-3">
-    <h4 class="mb-1">Buat Permintaan ke PenjualanApp</h4>
-    <p class="text-muted mb-0">Pilih barang dari katalog PenjualanApp. Item diambil langsung dari katalog PenjualanApp berdasarkan nomor seri; Accessories tetap menggunakan mapping.</p>
+    <h4 class="mb-1">Buat Permintaan Stok</h4>
+    <p class="text-muted mb-0">Pilih aplikasi tujuan, kemudian pilih barang dari katalog aplikasi tersebut. Item menggunakan nomor seri dan Accessories menggunakan mapping.</p>
 </div>
 
 @if($catalogError)
@@ -19,8 +19,17 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-md-6 mb-3">
+                    <label class="form-label">Aplikasi Tujuan</label>
+                    <select name="target_system" id="target-system" class="form-select" required {{ $catalogError ? 'data-catalog-error="1"' : '' }}>
+                        @foreach($partners as $partner)
+                            <option value="{{ $partner->system_code }}" {{ $selectedTarget === $partner->system_code ? 'selected' : '' }}>{{ $partner->name }}</option>
+                        @endforeach
+                    </select>
+                    <small class="text-muted">Katalog akan dimuat ulang sesuai aplikasi tujuan.</small>
+                </div>
+                <div class="col-md-6 mb-3" id="division-wrap" style="{{ $selectedTarget === 'penjualan' ? '' : 'display:none' }}">
                     <label class="form-label">Minta dari Divisi PenjualanApp</label>
-                    <select name="division_id" id="division-id" class="form-select" required {{ $catalogError ? 'disabled' : '' }}>
+                    <select name="division_id" id="division-id" class="form-select" {{ $selectedTarget === 'penjualan' ? 'required' : '' }} {{ $catalogError ? 'disabled' : '' }}>
                         <option value="">Pilih divisi sumber stok</option>
                         @foreach($catalog['divisions'] as $division)
                             <option value="{{ $division['id'] }}" {{ (string) $selectedDivisionId === (string) $division['id'] ? 'selected' : '' }}>
@@ -28,7 +37,7 @@
                             </option>
                         @endforeach
                     </select>
-                    <small class="text-muted">Semua barang dalam satu permintaan harus berasal dari divisi yang sama.</small>
+                    <small class="text-muted">Khusus PenjualanApp, semua barang dalam satu permintaan harus berasal dari divisi yang sama.</small>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Nomor Referensi</label>
@@ -52,7 +61,7 @@
                     </div>
                     <div class="row">
                         <div class="col-lg-6 mb-2">
-                            <label class="form-label">Barang dari PenjualanApp</label>
+                            <label class="form-label">Barang dari {{ $partners->firstWhere('system_code', $selectedTarget)?->name ?? $selectedTarget }}</label>
                             <select class="form-select catalog-item" required {{ $catalogError ? 'disabled' : '' }}>
                                 <option value="">Pilih barang</option>
                                 <optgroup label="Accessories">
@@ -118,6 +127,15 @@ document.addEventListener('DOMContentLoaded', function () {
     const wrapper = document.getElementById('integration-lines');
     const addButton = document.getElementById('add-line');
     const divisionSelect = document.getElementById('division-id');
+    const targetSelect = document.getElementById('target-system');
+    const divisionWrap = document.getElementById('division-wrap');
+    if (targetSelect) targetSelect.addEventListener('change', function () {
+        const url = new URL(window.location.href);
+        url.searchParams.set('target_system', targetSelect.value);
+        url.searchParams.delete('division_id');
+        window.location.href = url.toString();
+    });
+    if (divisionWrap && targetSelect) divisionWrap.style.display = targetSelect.value === 'penjualan' ? '' : 'none';
     let index = 1;
 
     // Simpan katalog asli setiap baris. Daftar yang ditampilkan selalu dibangun ulang
@@ -127,9 +145,9 @@ document.addEventListener('DOMContentLoaded', function () {
     function filterCatalog() {
         // Select2 dapat menampilkan label terpilih sementara nilai select native belum
         // tersinkron pada beberapa kondisi; baca nilai melalui jQuery bila tersedia.
-        const selectedDivision = window.jQuery
+        const selectedDivision = divisionSelect ? (window.jQuery
             ? window.jQuery(divisionSelect).val()
-            : divisionSelect.value;
+            : divisionSelect.value) : '';
         const divisionId = String(selectedDivision || '');
         const catalogUnavailable = {{ $catalogError ? 'true' : 'false' }};
 
@@ -199,9 +217,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     // Tangani perubahan native dan event Select2 agar filter selalu dijalankan
     // ketika pengguna memilih divisi dari dropdown yang sudah di-enhance.
-    divisionSelect.addEventListener('change', filterCatalog);
-    if (window.jQuery) {
-        window.jQuery(divisionSelect).on('select2:select select2:clear', filterCatalog);
+    if (divisionSelect) {
+        divisionSelect.addEventListener('change', filterCatalog);
+        if (window.jQuery) window.jQuery(divisionSelect).on('select2:select select2:clear', filterCatalog);
     }
 
     function updateRow(row) {
