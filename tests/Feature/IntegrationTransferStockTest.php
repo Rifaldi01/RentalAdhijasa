@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\IntegrationTransfer;
+use App\Models\IntegrationPartner;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -212,4 +213,53 @@ class IntegrationTransferStockTest extends TestCase
             'status' => 'return_accepted',
         ]);
     }
+
+    public function test_request_form_loads_rental_partner_catalog_without_division_requirement(): void
+    {
+        $user = $this->employe();
+        IntegrationPartner::create([
+            'system_code' => 'rentaldhyas',
+            'name' => 'RentalDhyas',
+            'base_url' => 'https://rentaldhyas.example.test',
+            'remote_api_key' => 'dhyas-remote-key',
+            'api_key_hash' => hash('sha256', 'dhyas-inbound-key'),
+            'permissions' => [
+                'provide_accessories' => true,
+                'provide_items' => true,
+            ],
+            'is_active' => true,
+        ]);
+
+        Http::fake([
+            'https://rentaldhyas.example.test/api/integration/v1/catalog' => Http::response([
+                'system' => 'rental',
+                'accessories' => [[
+                    'item_type' => 'accessory',
+                    'remote_item_id' => 41,
+                    'integration_uuid' => '44444444-4444-4444-8444-444444444444',
+                    'name' => 'Accessory RentalDhyas',
+                    'quantity' => 5,
+                ]],
+                'items' => [[
+                    'item_type' => 'item',
+                    'remote_item_id' => 42,
+                    'name' => 'Camera RentalDhyas',
+                    'serial_number' => 'DHYAS-SN-001',
+                    'quantity' => 1,
+                ]],
+            ], 200),
+        ]);
+
+        $this->actingAs($user, 'web')
+            ->get(route('employe.integration.create', ['target_system' => 'rentaldhyas']))
+            ->assertOk()
+            ->assertSee('RentalDhyas')
+            ->assertSee('Accessory RentalDhyas')
+            ->assertSee('Camera RentalDhyas')
+            ->assertSee('DHYAS-SN-001');
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://rentaldhyas.example.test/api/integration/v1/catalog'
+            && $request->hasHeader('X-Integration-Key', 'dhyas-remote-key'));
+    }
+
 }
