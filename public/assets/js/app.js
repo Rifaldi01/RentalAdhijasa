@@ -63,8 +63,10 @@ $(function() {
 		
 		
 		$(function() {
-			$("#menu").metisMenu()
-		}), 
+            if ($("#menu").length && typeof $.fn.metisMenu === "function") {
+                $("#menu").metisMenu();
+            }
+        }), 
 		
 		$(".chat-toggle-btn").on("click", function() {
 			$(".chat-wrapper").toggleClass("chat-toggled")
