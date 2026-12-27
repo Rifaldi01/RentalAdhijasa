@@ -69,6 +69,8 @@ class IntegrationMappingController extends Controller
             'remote_accessories_id' => ['required', 'integer', 'min:1'],
         ]);
         $target = $data['target_system'];
+        $partner = IntegrationPartner::where('system_code', $target)->where('is_active', true)->first();
+        abort_unless($partner && $partner->allows('provide_accessories'), 403, 'Partner belum diizinkan menyediakan Accessories.');
         $existing = IntegrationAccessoryMapping::where('remote_system', $target)->where('accessories_id', $data['accessories_id'])->first();
         $remoteUsed = IntegrationAccessoryMapping::where('remote_system', $target)->where('remote_accessories_id', $data['remote_accessories_id'])
             ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))->exists();
@@ -100,6 +102,8 @@ class IntegrationMappingController extends Controller
             'remote_item_id' => ['required', 'integer', 'min:1'],
         ]);
         $target = $data['target_system'];
+        $partner = IntegrationPartner::where('system_code', $target)->where('is_active', true)->first();
+        abort_unless($partner && $partner->allows('provide_items'), 403, 'Partner belum diizinkan menyediakan Item.');
         $item = Item::findOrFail($data['item_id']);
         $existing = IntegrationItemMapping::where('remote_system', $target)->where('item_id', $item->id)->first();
         $remoteUsed = IntegrationItemMapping::where('remote_system', $target)->where('remote_item_id', $data['remote_item_id'])
