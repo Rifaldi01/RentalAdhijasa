@@ -12,6 +12,7 @@ class IntegrationPartner extends Model
     {
         return [
             'api_key' => 'encrypted',
+            'remote_api_key' => 'encrypted',
             'permissions' => 'array',
             'is_active' => 'boolean',
             'last_connected_at' => 'datetime',
