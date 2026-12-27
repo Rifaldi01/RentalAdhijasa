@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\IntegrationPartner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
 
 class IntegrationPartnerController extends Controller
@@ -89,6 +90,36 @@ class IntegrationPartnerController extends Controller
 
         return back()->with('new_integration_key', $plainKey)
             ->with('success', 'API Key baru berhasil dibuat. API Key lama langsung tidak berlaku.');
+    }
+
+    public function testConnection(IntegrationPartner $integration)
+    {
+        abort_unless($integration->is_active, 409, 'Aktifkan koneksi sebelum melakukan pengujian.');
+        abort_if(blank($integration->base_url) || blank($integration->remote_api_key), 422, 'Base URL dan API Key aplikasi tujuan wajib diisi.');
+
+        try {
+            $response = Http::acceptJson()
+                ->withHeaders(['X-Integration-Key' => $integration->remote_api_key])
+                ->timeout(12)
+                ->get(rtrim($integration->base_url, '/').'/api/integration/v1/catalog');
+
+            if (!$response->successful()) {
+                return back()->with('error', 'Koneksi gagal. Aplikasi tujuan merespons HTTP '.$response->status().'.');
+            }
+
+            $expectedSystem = $integration->system_code === 'penjualan' ? 'penjualan' : 'rental';
+            if ($response->json('system') !== $expectedSystem) {
+                return back()->with('error', 'Koneksi merespons, tetapi identitas API tidak sesuai dengan jenis aplikasi tujuan.');
+            }
+
+            $integration->update(['last_connected_at' => now()]);
+
+            return back()->with('success', 'Koneksi ke '.$integration->name.' berhasil. API katalog kompatibel.');
+        } catch (\\Throwable $exception) {
+            report($exception);
+
+            return back()->with('error', 'Koneksi gagal. Periksa Base URL, API Key, dan ketersediaan server tujuan.');
+        }
     }
 
     private function permissions(array $data): array
