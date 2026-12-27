@@ -9,7 +9,7 @@
     <div class="table-responsive"><table id="integrationTransfersTable" class="table table-striped table-hover align-middle w-100">
         <thead><tr><th>UUID</th><th>Referensi</th><th>Barang</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead>
         <tbody>
-        @forelse($transfers as $transfer)
+        @foreach($transfers as $transfer)
             <tr>
                 <td><small>{{ $transfer->transfer_uuid }}</small></td>
                 <td>{{ $transfer->reference ?: '-' }}</td>
@@ -31,7 +31,7 @@
                     @else <span class="text-muted">-</span> @endif
                 </td>
             </tr>
-        @empty <tr><td colspan="6" class="text-center text-muted py-4">Belum ada permintaan.</td></tr> @endforelse
+        @endforeach
         </tbody>
     </table></div>
     
