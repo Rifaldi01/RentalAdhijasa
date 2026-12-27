@@ -465,16 +465,32 @@ class IntegrationTransferController extends Controller
             ->whereIn('status', ['pending', 'return_requested'])
             ->get(['id', 'status']);
 
+        $outgoingTransfers = IntegrationTransfer::outgoing()
+            ->where('requested_by', auth()->id())
+            ->whereIn('status', ['shipped', 'rejected'])
+            ->get(['id']);
+
         $now = now();
         foreach ($transfers as $transfer) {
-            \App\Models\IntegrationNotificationRead::query()->insertOrIgnore([
-                'user_id' => auth()->id(),
-                'transfer_id' => $transfer->id,
-                'notification_type' => $transfer->status === 'return_requested' ? 'return' : 'request',
-                'read_at' => $now,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+            \\App\\Models\\IntegrationNotificationRead::query()->updateOrCreate(
+                [
+                    'user_id' => auth()->id(),
+                    'transfer_id' => $transfer->id,
+                    'notification_type' => $transfer->status === 'return_requested' ? 'return' : 'request',
+                ],
+                ['read_at' => $now]
+            );
+        }
+
+        foreach ($outgoingTransfers as $transfer) {
+            \\App\\Models\\IntegrationNotificationRead::query()->updateOrCreate(
+                [
+                    'user_id' => auth()->id(),
+                    'transfer_id' => $transfer->id,
+                    'notification_type' => 'outgoing_status',
+                ],
+                ['read_at' => $now]
+            );
         }
 
         return response()->json(['success' => true]);
