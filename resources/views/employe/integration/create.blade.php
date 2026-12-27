@@ -125,7 +125,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const originalCatalogOptions = new WeakMap();
 
     function filterCatalog() {
-        const divisionId = String(divisionSelect.value || '');
+        // Select2 dapat menampilkan label terpilih sementara nilai select native belum
+        // tersinkron pada beberapa kondisi; baca nilai melalui jQuery bila tersedia.
+        const selectedDivision = window.jQuery
+            ? window.jQuery(divisionSelect).val()
+            : divisionSelect.value;
+        const divisionId = String(selectedDivision || '');
         const catalogUnavailable = {{ $catalogError ? 'true' : 'false' }};
 
         wrapper.querySelectorAll('.catalog-item').forEach(function (select) {
@@ -168,7 +173,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             });
 
-            select.disabled = catalogUnavailable || !divisionId;
+            // Jangan mengunci dropdown hanya karena event Select2 belum tersinkron.
+            // Saat belum ada divisi, dropdown tetap aktif tetapi hanya berisi placeholder.
+            select.disabled = catalogUnavailable;
             if (previousValue && !Array.from(select.options).some(option => option.value === previousValue)) {
                 select.value = '';
             }
@@ -190,7 +197,12 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+    // Tangani perubahan native dan event Select2 agar filter selalu dijalankan
+    // ketika pengguna memilih divisi dari dropdown yang sudah di-enhance.
     divisionSelect.addEventListener('change', filterCatalog);
+    if (window.jQuery) {
+        window.jQuery(divisionSelect).on('select2:select select2:clear', filterCatalog);
+    }
 
     function updateRow(row) {
         const select = row.querySelector('.catalog-item');
