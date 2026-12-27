@@ -84,6 +84,7 @@ class IntegrationTransferController extends Controller
             'lines.*.remote_item_id' => ['required', 'integer', 'min:1'],
             'lines.*.integration_uuid' => ['nullable', 'uuid'],
             'lines.*.name' => ['required', 'string', 'max:255'],
+            'lines.*.category_name' => ['nullable', 'string', 'max:255'],
             'lines.*.serial_number' => ['nullable', 'string', 'max:120'],
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
