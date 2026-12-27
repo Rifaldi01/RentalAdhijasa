@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Employe;
 
 use App\Http\Controllers\Controller;
 use App\Models\Accessories;
+use App\Models\Category;
 use App\Models\IntegrationAccessoryMapping;
 use App\Models\IntegrationItemMapping;
 use App\Models\IntegrationTransfer;
@@ -101,14 +102,9 @@ class IntegrationTransferController extends Controller
                 }
                 $itemSerials[] = $line['serial_number'];
 
-                $item = Item::where('no_seri', $line['serial_number'])->first();
-                if (!$item) {
-                    return back()->withInput()->withErrors([
-                        'lines' => 'Mapping Item tidak ditemukan atau nomor seri tidak cocok pada baris '.($index + 1).'.',
-                    ]);
-                }
-
-                $line['item_id'] = $item->id;
+                // Item lintas aplikasi diidentifikasi dengan nomor seri.
+                // ID lokal baru ditentukan saat barang diterima.
+                $line['item_id'] = null;
                 $line['accessories_id'] = null;
             } else {
                 $mapping = IntegrationAccessoryMapping::where('integration_uuid', $line['integration_uuid'])
@@ -147,10 +143,13 @@ class IntegrationTransferController extends Controller
                     'remote_item_id' => $line['remote_item_id'],
                     'accessories_id' => $line['accessories_id'],
                     'item_id' => $line['item_id'],
-                    'integration_uuid' => $line['integration_uuid'],
+                    'integration_uuid' => $line['integration_uuid'] ?? null,
                     'name' => $line['name'],
                     'serial_number' => $line['serial_number'] ?? null,
                     'quantity' => $line['quantity'],
+                    'metadata' => $line['item_type'] === 'item'
+                        ? ['category_name' => $line['category_name'] ?? null]
+                        : null,
                 ]);
             }
 
@@ -181,6 +180,7 @@ class IntegrationTransferController extends Controller
                         'integration_uuid' => $line->integration_uuid,
                         'name' => $line->name,
                         'serial_number' => $line->serial_number,
+                        'category_name' => data_get($line->metadata, 'category_name'),
                         'quantity' => $line->quantity,
                     ])->values()->all(),
                 ]);
@@ -229,6 +229,7 @@ class IntegrationTransferController extends Controller
                             'integration_uuid' => $line->integration_uuid,
                             'name' => $line->name,
                             'serial_number' => $line->serial_number,
+                            'category_name' => data_get($line->metadata, 'category_name'),
                             'quantity' => $line->quantity,
                         ])->values()->all(),
                     ]);
@@ -321,8 +322,35 @@ class IntegrationTransferController extends Controller
                     $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
                     $accessory->increment('stok', (int) $line->quantity);
                 } else {
-                    $item = Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail();
-                    $item->update(['is_external' => false]);
+                    $serial = trim((string) $line->serial_number);
+                    abort_if($serial === '', 422, 'Nomor seri Item tidak tersedia pada transfer.');
+
+                    $item = Item::withTrashed()->where('no_seri', $serial)->lockForUpdate()->first();
+                    if ($item) {
+                        if (method_exists($item, 'trashed') && $item->trashed()) {
+                            $item->restore();
+                        }
+                        $item->update([
+                            'name' => $item->name ?: $line->name,
+                            'is_external' => false,
+                        ]);
+                    } else {
+                        $categoryName = trim((string) data_get($line->metadata, 'category_name'));
+                        if ($categoryName === '') {
+                            $categoryName = 'Item Integrasi';
+                        }
+                        $category = Category::firstOrCreate(['name' => $categoryName]);
+
+                        $item = Item::create([
+                            'cat_id' => $category->id,
+                            'name' => $line->name,
+                            'no_seri' => $serial,
+                            'status' => 0,
+                            'is_external' => false,
+                        ]);
+                    }
+
+                    $line->update(['item_id' => $item->id]);
                 }
             }
 
