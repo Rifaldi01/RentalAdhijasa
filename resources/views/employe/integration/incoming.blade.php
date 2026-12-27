@@ -2,7 +2,7 @@
 @section('title', 'Permintaan dari Penjualan')
 @section('content')
 <div class="mb-3"><h4 class="mb-1">Permintaan dari PenjualanApp</h4><p class="text-muted mb-0">Tinjau permintaan stok yang masuk dari sistem Penjualan.</p></div>
-<div class="card"><div class="card-body"><div class="table-responsive"><table class="table table-striped align-middle">
+<div class="card"><div class="card-body"><div class="table-responsive"><table id="integrationTransfersTable" class="table table-striped table-hover align-middle w-100">
 <thead><tr><th>Referensi</th><th>Barang</th><th>Catatan</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody>
 @forelse($transfers as $transfer)
 <tr>
@@ -10,7 +10,7 @@
 <td>@foreach($transfer->lines as $line)<div>{{ $line->name }} <small class="text-muted">({{ ucfirst($line->item_type) }} · {{ $line->quantity }}{{ $line->serial_number ? ' · '.$line->serial_number : '' }})</small></div>@endforeach</td>
 <td>{{ $transfer->notes ?: '-' }}</td>
 <td><span class="badge bg-warning">{{ strtoupper(str_replace('_', ' ', $transfer->status)) }}</span></td>
-<td>{{ $transfer->created_at->format('d/m/Y H:i') }}</td>
+<td><span data-order="{{ $transfer->created_at->timestamp }}">{{ $transfer->created_at->format('d/m/Y H:i') }}</span></td>
 <td class="text-nowrap">
                     @if(data_get($transfer->metadata, 'sync_error') || data_get($transfer->metadata, 'status_sync_error'))
                     <form method="POST" action="{{ route('employe.integration.retry-sync', $transfer) }}">@csrf<button class="btn btn-sm btn-outline-primary">Sinkronkan Ulang</button></form>
@@ -24,5 +24,31 @@
 </td>
 </tr>
 @empty <tr><td colspan="6" class="text-center text-muted py-4">Belum ada permintaan masuk dari PenjualanApp.</td></tr> @endforelse
-</tbody></table></div>{{ $transfers->links() }}</div></div>
+</tbody></table></div></div></div>
+
+@push('js')
+<script>
+$(function () {
+    var selector = '#integrationTransfersTable';
+    if ($.fn.DataTable && !$.fn.DataTable.isDataTable(selector)) {
+        $(selector).DataTable({
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+            order: [[4, 'desc']],
+            autoWidth: false,
+            language: {
+                search: 'Cari:',
+                lengthMenu: 'Tampilkan _MENU_ data',
+                info: 'Menampilkan _START_–_END_ dari _TOTAL_ data',
+                infoEmpty: 'Tidak ada data',
+                zeroRecords: 'Data tidak ditemukan',
+                emptyTable: 'Belum ada permintaan masuk dari PenjualanApp.',
+                paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
+            },
+            columnDefs: [{ targets: 5, orderable: false, searchable: false }]
+        });
+    }
+});
+</script>
+@endpush
 @endsection
