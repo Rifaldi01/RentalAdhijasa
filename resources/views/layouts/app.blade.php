@@ -127,9 +127,35 @@
             <header class="topbar">
                 <button class="sidebar-toggle-button" id="sidebarToggle" type="button" aria-label="Kecilkan sidebar" aria-controls="appSidebar" aria-expanded="true" title="Kecilkan / lebarkan sidebar"><i class="bi bi-layout-sidebar-inset"></i></button>
                 <div class="breadcrumb-line"><span>Workspace</span><i class="bi bi-chevron-right"></i><strong>@yield('breadcrumb', 'Dashboard')</strong></div>
-                <div class="topbar-right">@if(Route::has('notifications.index'))
-<a href="{{ route('notifications.index') }}" class="topbar-date position-relative text-decoration-none" title="Notifikasi"><i class="bi bi-bell"></i> Notifikasi @if(auth()->user()->unreadNotifications()->count())<span class="badge text-bg-danger">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a>
-@endif<span class="system-status"><span></span> Sistem aktif</span><div class="topbar-date"><i class="bi bi-calendar3"></i> {{ now()->translatedFormat('d F Y') }}</div></div>
+                <div class="topbar-right">
+                    @if(Route::has('notifications.index'))
+                        <a href="{{ route('notifications.index') }}" class="topbar-date position-relative text-decoration-none" title="Notifikasi"><i class="bi bi-bell"></i> Notifikasi @if(auth()->user()->unreadNotifications()->count())<span class="badge text-bg-danger">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a>
+                    @endif
+                    <span class="system-status"><span></span> Sistem aktif</span>
+                    <div class="topbar-date"><i class="bi bi-calendar3"></i> {{ now()->translatedFormat('d F Y') }}</div>
+                    <details class="topbar-profile">
+                        <summary class="topbar-profile-trigger" aria-label="Buka menu profil">
+                            @if(auth()->user()->image)
+                                <img src="{{ asset('images/profile/' . auth()->user()->image) }}" alt="Foto profil" class="topbar-profile-image">
+                            @else
+                                <span class="topbar-profile-fallback">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                            @endif
+                            <span class="topbar-profile-name">{{ auth()->user()->name }}</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </summary>
+                        <div class="topbar-profile-menu">
+                            <div class="topbar-profile-heading">
+                                <strong>{{ auth()->user()->name }}</strong>
+                                <small>{{ auth()->user()->email }}</small>
+                            </div>
+                            <a href="{{ route('profile.self.edit') }}"><i class="bi bi-person-gear"></i> Edit Profile</a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit"><i class="bi bi-box-arrow-right"></i> Logout</button>
+                            </form>
+                        </div>
+                    </details>
+                </div>
             </header>
         @endauth
         <div class="page-content {{ auth()->check() ? '' : 'guest-content' }}">
