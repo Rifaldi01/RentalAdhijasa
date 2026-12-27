@@ -38,8 +38,6 @@ Route::group(['middleware' => ['auth:web', 'role:employe'], 'prefix' => 'employe
     Route::get('/integrasi/riwayat', [IntegrationTransferController::class, 'history'])->name('employe.integration.history');
     Route::post('/integrasi/{transfer}/approve', [IntegrationTransferController::class, 'approve'])->name('employe.integration.approve');
     Route::post('/integrasi/{transfer}/reject', [IntegrationTransferController::class, 'reject'])->name('employe.integration.reject');
-    Route::post('/integrasi/{transfer}/prepare', [IntegrationTransferController::class, 'prepare'])->name('employe.integration.prepare');
-    Route::post('/integrasi/{transfer}/ship', [IntegrationTransferController::class, 'ship'])->name('employe.integration.ship');
     Route::post('/integrasi/{transfer}/receive', [IntegrationTransferController::class, 'receive'])->name('employe.integration.receive');
     Route::post('/integrasi/{transfer}/return', [IntegrationTransferController::class, 'returnTransfer'])->name('employe.integration.return');
     Route::post('/integrasi/{transfer}/confirm-return', [IntegrationTransferController::class, 'confirmReturn'])->name('employe.integration.confirm-return');
