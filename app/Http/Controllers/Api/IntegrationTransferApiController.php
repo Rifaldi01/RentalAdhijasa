@@ -54,6 +54,12 @@ class IntegrationTransferApiController extends Controller
             'generated_at' => now()->toISOString(),
             'accessories' => $accessories,
             'items' => $items,
+            // Mapping catalog contains all accessories, including zero-stock entries.
+            'mapping_accessories' => ($canRequestAccessories ? Accessories::query()->orderBy('name')->get(['id', 'name'])->map(fn ($accessory) => [
+                'remote_item_id' => (int) $accessory->id,
+                'name' => $accessory->name,
+                'code' => null,
+            ])->values() : collect()),
         ]);
     }
 
