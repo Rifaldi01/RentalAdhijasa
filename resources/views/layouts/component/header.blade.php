@@ -241,20 +241,26 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const showIntegrationDesktopNotification = function (status) {
-        const isReturn = status === 'return_requested';
-        const title = isReturn ? 'Permintaan retur barang' : 'Permintaan stok baru';
-        const body = (isReturn ? 'Ada pengajuan retur barang dari PenjualanApp.' : 'Ada permintaan barang baru dari PenjualanApp.');
+        const outgoing = ['shipped', 'rejected', 'received'].includes(status);
+        const messages = {
+            pending: ['Permintaan stok baru', 'Ada permintaan barang baru dari PenjualanApp.', @json(route('employe.integration.incoming'))],
+            return_requested: ['Permintaan retur barang', 'Ada pengajuan retur barang dari PenjualanApp.', @json(route('employe.integration.incoming'))],
+            shipped: ['Barang sudah dikirim', 'PenjualanApp telah menyetujui dan mengirim barang yang Anda minta.', @json(route('employe.integration.outgoing'))],
+            rejected: ['Permintaan ditolak', 'Permintaan barang Anda ditolak oleh PenjualanApp.', @json(route('employe.integration.outgoing'))],
+            received: ['Penerimaan dikonfirmasi', 'PenjualanApp telah menerima konfirmasi penerimaan barang.', @json(route('employe.integration.outgoing'))]
+        };
+        const message = messages[status] || messages.pending;
 
         if ('Notification' in window && Notification.permission === 'granted') {
-            const notification = new Notification(title, {
-                body: body,
+            const notification = new Notification(message[0], {
+                body: message[1],
                 icon: '/favicon.ico',
-                tag: 'integration-transfer-' + (isReturn ? 'return' : 'request'),
+                tag: 'integration-transfer-' + status,
                 renotify: true
             });
             notification.onclick = function () {
                 window.focus();
-                window.location.href = @json(route('employe.integration.incoming'));
+                window.location.href = message[2];
                 notification.close();
             };
         }
