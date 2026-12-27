@@ -16,6 +16,8 @@ class IntegrationMappingApiController extends Controller
 {
     public function store(Request $request): JsonResponse
     {
+        $partner = $request->attributes->get('integration_partner');
+        $remoteSystem = $partner?->system_code ?? 'penjualan';
         $data = $request->validate([
             'item_type' => ['required', Rule::in(['accessory', 'item'])],
             'integration_uuid' => ['required', 'uuid'],
@@ -29,7 +31,7 @@ class IntegrationMappingApiController extends Controller
                 abort_unless(Accessories::whereKey($data['local_item_id'])->exists(), 422, 'Accessories Rental tidak ditemukan.');
                 abort_if(IntegrationItemMapping::where('integration_uuid', $data['integration_uuid'])->exists(), 409, 'UUID sudah dipakai mapping Item.');
 
-                $mapping = IntegrationAccessoryMapping::where('remote_system', 'penjualan')
+                $mapping = IntegrationAccessoryMapping::where('remote_system', $remoteSystem)
                     ->where(function ($query) use ($data) {
                         $query->where('accessories_id', $data['local_item_id'])
                             ->orWhere('remote_accessories_id', $data['remote_item_id'])
@@ -50,7 +52,7 @@ class IntegrationMappingApiController extends Controller
                 } else {
                     $mapping = IntegrationAccessoryMapping::create([
                         'integration_uuid' => $data['integration_uuid'],
-                        'remote_system' => 'penjualan',
+                        'remote_system' => $remoteSystem,
                         'accessories_id' => $data['local_item_id'],
                         'remote_accessories_id' => $data['remote_item_id'],
                     ]);
@@ -63,7 +65,7 @@ class IntegrationMappingApiController extends Controller
                 abort_unless(Item::whereKey($data['local_item_id'])->where('no_seri', $data['serial_number'])->exists(), 422, 'Item Rental atau nomor seri tidak cocok.');
                 abort_if(IntegrationAccessoryMapping::where('integration_uuid', $data['integration_uuid'])->exists(), 409, 'UUID sudah dipakai mapping Accessories.');
 
-                $mapping = IntegrationItemMapping::where('remote_system', 'penjualan')
+                $mapping = IntegrationItemMapping::where('remote_system', $remoteSystem)
                     ->where(function ($query) use ($data) {
                         $query->where('item_id', $data['local_item_id'])
                             ->orWhere('remote_item_id', $data['remote_item_id'])
@@ -86,7 +88,7 @@ class IntegrationMappingApiController extends Controller
                 } else {
                     $mapping = IntegrationItemMapping::create([
                         'integration_uuid' => $data['integration_uuid'],
-                        'remote_system' => 'penjualan',
+                        'remote_system' => $remoteSystem,
                         'item_id' => $data['local_item_id'],
                         'remote_item_id' => $data['remote_item_id'],
                         'serial_number' => $data['serial_number'],
