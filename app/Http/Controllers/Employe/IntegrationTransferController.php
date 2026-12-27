@@ -412,7 +412,7 @@ class IntegrationTransferController extends Controller
             $payload = [
                 'transfer_uuid' => $transfer->transfer_uuid,
                 'requester_system' => 'rentaladhijasa',
-                'provider_system' => $transfer->provider_system,
+                'provider_system' => $transfer->provider_system === 'penjualan' ? 'penjualan' : 'rental',
                 'reference' => $transfer->reference,
                 'notes' => $transfer->notes,
                 'lines' => $transfer->lines->map(fn ($line) => [
