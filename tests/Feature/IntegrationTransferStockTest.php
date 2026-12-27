@@ -61,7 +61,7 @@ class IntegrationTransferStockTest extends TestCase
         $transfer = IntegrationTransfer::create([
             'transfer_uuid' => (string) Str::uuid(),
             'direction' => $direction,
-            'requester_system' => $direction === 'incoming' ? 'penjualan' : 'rental',
+            'requester_system' => $direction === 'incoming' ? 'penjualan' : 'rentaladhijasa',
             'provider_system' => $direction === 'incoming' ? 'rental' : 'penjualan',
             'status' => $status,
             'metadata' => [],
@@ -131,11 +131,11 @@ class IntegrationTransferStockTest extends TestCase
             && $request->hasHeader('X-Integration-Key', 'test-secret'));
     }
 
-    public function test_shipping_penjualan_request_decrements_rental_stock_and_holds_item(): void
+    public function test_approving_penjualan_request_decrements_rental_stock_and_holds_item(): void
     {
         $user = $this->employe();
         $stock = $this->stock(10);
-        $transfer = $this->transfer('incoming', 'preparing', $stock);
+        $transfer = $this->transfer('incoming', 'pending', $stock);
 
         config([
             'services.stock_integration.shared_secret' => 'test-secret',
@@ -144,7 +144,7 @@ class IntegrationTransferStockTest extends TestCase
         Http::fake(['*' => Http::response(['status' => 'shipped'], 200)]);
 
         $this->actingAs($user, 'web')
-            ->post('/employe/integrasi/'.$transfer->id.'/ship')
+            ->patch('/employe/integrasi/'.$transfer->id.'/approve')
             ->assertStatus(302);
 
         $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 7]);
@@ -158,20 +158,19 @@ class IntegrationTransferStockTest extends TestCase
     public function test_penjualan_return_callback_restores_rental_stock_once(): void
     {
         $stock = $this->stock(7, true);
-        $transfer = $this->transfer('incoming', 'received', $stock);
+        $transfer = $this->transfer('incoming', 'return_requested', $stock);
         config(['services.stock_integration.shared_secret' => 'test-secret']);
 
-        $payload = ['status' => 'returned'];
-        $this->withHeader('X-Integration-Key', 'test-secret')
-            ->patchJson('/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', $payload)
-            ->assertOk();
+        $this->actingAs($this->employe(), 'web')
+            ->patch('/employe/integrasi/'.$transfer->id.'/confirm-return')
+            ->assertStatus(302);
 
         $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 10]);
         $this->assertDatabaseHas('items', ['id' => $stock[1], 'is_external' => 0]);
 
-        $this->withHeader('X-Integration-Key', 'test-secret')
-            ->patchJson('/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', $payload)
-            ->assertOk();
+        $this->actingAs($this->employe(), 'web')
+            ->patch('/employe/integrasi/'.$transfer->id.'/confirm-return')
+            ->assertStatus(409);
 
         $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 10]);
     }
@@ -199,11 +198,17 @@ class IntegrationTransferStockTest extends TestCase
             ->post('/employe/integrasi/'.$transfer->id.'/return')
             ->assertStatus(302);
 
+        // The requester waits for the provider's confirmation before moving its stock.
+        $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 3]);
+        $this->withHeader('X-Integration-Key', 'test-secret')
+            ->patchJson('/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', ['status' => 'return_accepted'])
+            ->assertOk();
+
         $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 0]);
         $this->assertDatabaseHas('items', ['id' => $stock[1], 'is_external' => 1]);
         $this->assertDatabaseHas('integration_transfers', [
             'id' => $transfer->id,
-            'status' => 'returned',
+            'status' => 'return_accepted',
         ]);
     }
 }
