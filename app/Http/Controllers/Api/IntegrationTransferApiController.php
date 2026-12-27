@@ -234,10 +234,14 @@ class IntegrationTransferApiController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $result = DB::transaction(function () use ($data, $uuid) {
+        $partner = $request->attributes->get('integration_partner');
+        $partnerCode = $partner?->system_code;
+        $result = DB::transaction(function () use ($data, $uuid, $partnerCode) {
             $transfer = IntegrationTransfer::where('transfer_uuid', $uuid)
                 ->lockForUpdate()
                 ->firstOrFail();
+            $expectedPartner = $transfer->direction === 'outgoing' ? $transfer->provider_system : $transfer->requester_system;
+            abort_unless($partnerCode ? $expectedPartner === $partnerCode : $expectedPartner === 'penjualan', 403, 'Integration partner is not allowed to update this transfer.');
 
             if ($transfer->status === $data['status']) {
                 return ['transfer' => $transfer, 'changed' => false];
