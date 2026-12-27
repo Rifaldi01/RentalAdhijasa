@@ -157,11 +157,12 @@ class IntegrationTransferStockTest extends TestCase
 
     public function test_penjualan_return_callback_restores_rental_stock_once(): void
     {
+        $user = $this->employe();
         $stock = $this->stock(7, true);
         $transfer = $this->transfer('incoming', 'return_requested', $stock);
         config(['services.stock_integration.shared_secret' => 'test-secret']);
 
-        $this->actingAs($this->employe(), 'web')
+        $this->actingAs($user, 'web')
             ->patch('/employe/integrasi/'.$transfer->id.'/confirm-return')
             ->assertStatus(302);
 
