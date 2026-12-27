@@ -23,13 +23,15 @@ class IntegrationTransferController extends Controller
     public function outgoing()
     {
         $transfers = IntegrationTransfer::outgoing()->with('lines')->latest()->get();
-        return view('employe.integration.outgoing', compact('transfers'));
+        $partners = IntegrationPartner::query()->get()->keyBy('system_code');
+        return view('employe.integration.outgoing', compact('transfers', 'partners'));
     }
 
     public function incoming()
     {
         $transfers = IntegrationTransfer::incoming()->with('lines')->latest()->get();
-        return view('employe.integration.incoming', compact('transfers'));
+        $partners = IntegrationPartner::query()->get()->keyBy('system_code');
+        return view('employe.integration.incoming', compact('transfers', 'partners'));
     }
 
     public function history()
@@ -37,7 +39,8 @@ class IntegrationTransferController extends Controller
         $transfers = IntegrationTransfer::with('lines')
             ->whereIn('status', ['received', 'return_accepted', 'returned', 'rejected', 'cancelled'])
             ->latest()->get();
-        return view('employe.integration.history', compact('transfers'));
+        $partners = IntegrationPartner::query()->get()->keyBy('system_code');
+        return view('employe.integration.history', compact('transfers', 'partners'));
     }
 
     public function create(Request $request)
