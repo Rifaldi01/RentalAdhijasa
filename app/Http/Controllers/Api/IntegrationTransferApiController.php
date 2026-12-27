@@ -18,11 +18,12 @@ class IntegrationTransferApiController extends Controller
     public function catalog(Request $request)
     {
         $partner = $request->attributes->get('integration_partner');
+        $remoteSystem = $partner?->system_code ?? 'penjualan';
         $canRequestAccessories = !$partner || $partner->allows('request_accessories');
         $canRequestItems = !$partner || $partner->allows('request_items');
 
         $accessories = ($canRequestAccessories ? IntegrationAccessoryMapping::with('accessory') : IntegrationAccessoryMapping::whereRaw('1 = 0')->with('accessory'))
-            ->where('remote_system', 'penjualan')
+            ->where('remote_system', $remoteSystem)
             ->get()
             ->filter(fn ($mapping) => $mapping->accessory && (int) $mapping->accessory->stok > 0)
             ->map(fn ($mapping) => [
