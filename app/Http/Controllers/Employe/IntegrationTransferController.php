@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Employe;
 
 use App\Http\Controllers\Controller;
 use App\Models\Accessories;
+use App\Models\AccessoriesIn;
 use App\Models\Category;
 use App\Models\IntegrationAccessoryMapping;
 use App\Models\IntegrationItemMapping;
 use App\Models\IntegrationTransfer;
 use App\Models\Item;
+use App\Models\ItemIn;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -318,10 +320,25 @@ class IntegrationTransferController extends Controller
             abort_unless($locked->status === 'shipped', 409, 'Barang belum dikirim PenjualanApp.');
             abort_if($locked->stock_moved_at, 409, 'Penerimaan stok sudah pernah diproses.');
 
+            $historyDescription = 'Barang masuk dari PenjualanApp. Transfer: '.$locked->transfer_uuid;
+            if ($locked->reference) {
+                $historyDescription .= ' | Referensi: '.$locked->reference;
+            }
+            if ($locked->notes) {
+                $historyDescription .= ' | Catatan: '.$locked->notes;
+            }
+
             foreach ($locked->lines as $line) {
                 if ($line->item_type === 'accessory') {
                     $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
                     $accessory->increment('stok', (int) $line->quantity);
+
+                    // Catat setiap penerimaan ke tabel riwayat Accessories.
+                    AccessoriesIn::create([
+                        'accessories_id' => $accessory->id,
+                        'qty' => (int) $line->quantity,
+                        'description' => $historyDescription,
+                    ]);
                 } else {
                     $serial = trim((string) $line->serial_number);
                     abort_if($serial === '', 422, 'Nomor seri Item tidak tersedia pada transfer.');
@@ -352,6 +369,12 @@ class IntegrationTransferController extends Controller
                     }
 
                     $line->update(['item_id' => $item->id]);
+
+                    // Catat Item yang diterima, termasuk Item yang sebelumnya sudah ada.
+                    ItemIn::create([
+                        'item_id' => $item->id,
+                        'description' => $historyDescription.' | Nomor seri: '.$serial,
+                    ]);
                 }
             }
 
