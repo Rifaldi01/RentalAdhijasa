@@ -32,7 +32,14 @@
             });
         }
 
-        const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+        // Gunakan token dari halaman/session Laravel yang sedang aktif.
+        const csrf = button.dataset.pushCsrfToken
+            || document.querySelector('meta[name="csrf-token"]')?.content;
+
+        if (!csrf) {
+            throw new Error('CSRF token tidak ditemukan. Muat ulang halaman dan coba lagi.');
+        }
+
         const response = await fetch(subscribeUrl, {
             method: 'POST',
             credentials: 'same-origin',
@@ -40,7 +47,7 @@
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
-                ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
+                'X-CSRF-TOKEN': csrf
             },
             body: JSON.stringify(subscription)
         });
