@@ -18,6 +18,7 @@ class IntegrationMappingController extends Controller
     public function index()
     {
         $remoteAccessories = [];
+        $remoteDivisions = [];
         $catalogError = null;
         $baseUrl = rtrim((string) config('services.stock_integration.penjualan_url'), '/');
         $secret = (string) config('services.stock_integration.shared_secret');
@@ -30,6 +31,7 @@ class IntegrationMappingController extends Controller
                     ->timeout(15)->get($baseUrl.'/api/integration/v1/catalog');
                 if ($response->successful() && $response->json('system') === 'penjualan') {
                     $remoteAccessories = $response->json('mapping_accessories', []);
+                    $remoteDivisions = $response->json('divisions', []);
                 } else {
                     $catalogError = 'Katalog PenjualanApp gagal dimuat (HTTP '.$response->status().').';
                 }
@@ -42,6 +44,7 @@ class IntegrationMappingController extends Controller
         return view('employe.integration.mappings', [
             'accessories' => Accessories::orderBy('name')->get(),
             'remoteAccessories' => $remoteAccessories,
+            'remoteDivisions' => $remoteDivisions,
             'catalogError' => $catalogError,
             'items' => Item::orderBy('name')->get(),
             'accessoryMappings' => IntegrationAccessoryMapping::with('accessory')->where('remote_system', 'penjualan')->latest()->paginate(10, ['*'], 'accessory_page'),
