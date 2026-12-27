@@ -23,7 +23,7 @@ class IntegrationTransferStockTest extends TestCase
             'name' => 'Employe Test',
             'email' => 'employe-test-'.Str::lower(Str::random(10)).'@example.test',
             'password' => Hash::make('secret'),
-            'phone' => '081234567890',
+            'phone' => '+62812'.random_int(10000000, 99999999),
         ]);
 
         $role = Role::firstOrCreate(['name' => 'employe', 'guard_name' => 'web']);
