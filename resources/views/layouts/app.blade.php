@@ -16,23 +16,41 @@
 <body class="app-body">
 <div class="app-shell {{ auth()->check() ? '' : 'guest-shell' }}">
     @auth
+        @php
+            $user = auth()->user();
+            $isSuperAdmin = $user->hasRole('superAdmin');
+            $isManager = $user->hasRole('manager');
+            $isAdmin = $user->hasRole('admin');
+            $isEmploye = $user->hasRole('employe');
+            $customerRoute = $isSuperAdmin ? 'superadmin.customer.index' : ($isManager ? 'manager.customer.index' : ($isAdmin ? 'admin.customer.index' : null));
+            $rentalRoute = $isSuperAdmin ? 'superadmin.rental.index' : ($isManager ? 'manager.rental.index' : ($isAdmin ? 'admin.rental.index' : ($isEmploye ? 'employe.rental' : null)));
+            $problemRoute = $isSuperAdmin ? 'rental.problems' : ($isManager ? 'manager.rental.problems' : ($isAdmin ? 'admin.rental.problems' : null));
+            $maintenanceRoute = $isSuperAdmin ? 'mainten.index' : ($isManager ? 'manager.mainten.index' : ($isAdmin ? 'admin.mainten.index' : ($isEmploye ? 'employe.mainten' : null)));
+            $serviceRoute = $isSuperAdmin ? 'superadmin.service.index' : ($isManager ? 'manager.service.index' : ($isAdmin ? 'admin.service.index' : null));
+            $accessoryRoute = $isSuperAdmin ? 'superadmin.acces.index' : ($isManager ? 'manager.acces.index' : ($isAdmin ? 'admin.acces.index' : ($isEmploye ? 'employe.acces' : null)));
+            $itemRoute = $isSuperAdmin ? 'superadmin.item.index' : ($isManager ? 'manager.item.index' : ($isAdmin ? 'admin.item.index' : 'employe.item.index'));
+            $categoryRoute = $isSuperAdmin ? 'superadmin.cat.index' : ($isAdmin ? 'admin.cat.index' : null);
+            $reportRoute = $isSuperAdmin ? 'rental.report' : ($isManager ? 'manager.rental.report' : ($isAdmin ? 'admin.rental.report' : null));
+            $userManagementRoute = $isSuperAdmin ? 'superadmin.account.index' : null;
+            $dashboardRoute = $isSuperAdmin ? 'superadmin.dashboard' : ($isManager ? 'manager.dashboard' : ($isAdmin ? 'admin.dashboard' : 'dashboard'));
+        @endphp
         <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
         <aside class="sidebar" id="appSidebar" aria-label="Navigasi utama">
-            <a href="{{ route('dashboard') }}" class="brand"><span class="brand-logo-wrap"><img src="{{ asset('logo/logo-adhijasa.png') }}" alt="Logo Adhijasa" class="brand-logo"></span><span class="brand-copy"><strong>ADHIJASA</strong><small>RENTAL MANAGEMENT</small></span></a>
+            <a href="{{ route($dashboardRoute) }}" class="brand"><span class="brand-logo-wrap"><img src="{{ asset('logo/logo-adhijasa.png') }}" alt="Logo Adhijasa" class="brand-logo"></span><span class="brand-copy"><strong>ADHIJASA</strong><small>RENTAL MANAGEMENT</small></span></a>
             <div class="sidebar-label">WORKSPACE</div>
             <nav class="sidebar-nav" aria-label="Menu aplikasi">
-                <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+                <a href="{{ route($dashboardRoute) }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
 
                 @if(auth()->user()->hasAnyRole(['superAdmin', 'manager', 'admin', 'gudang']))
                     <details class="sidebar-group" {{ request()->routeIs('customers.*', 'rentals.*', 'problems.*') ? 'open' : '' }}>
                         <summary class="sidebar-group-toggle"><i class="bi bi-calendar2-check"></i><span>Rental</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                         <div class="sidebar-submenu">
                             @if(auth()->user()->hasAnyRole(['superAdmin', 'manager', 'admin']))
-                                <a href="{{ route('customers.index') }}" class="sidebar-link {{ request()->routeIs('customers.*') ? 'active' : '' }}"><i class="bi bi-people"></i><span>Data Customer</span></a>
+                                <a href="{{ $customerRoute && Route::has($customerRoute) ? route($customerRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('customers.*') ? 'active' : '' }}"><i class="bi bi-people"></i><span>Data Customer</span></a>
                             @endif
-                            <a href="{{ route('rentals.index') }}" class="sidebar-link {{ request()->routeIs('rentals.*') ? 'active' : '' }}"><i class="bi bi-clipboard2-check"></i><span>Data Rental</span></a>
+                            <a href="{{ $rentalRoute && Route::has($rentalRoute) ? route($rentalRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('rentals.*') ? 'active' : '' }}"><i class="bi bi-clipboard2-check"></i><span>Data Rental</span></a>
                             @if(auth()->user()->hasAnyRole(['superAdmin', 'manager', 'admin']))
-                                <a href="{{ route('problems.index') }}" class="sidebar-link {{ request()->routeIs('problems.*') ? 'active' : '' }}"><i class="bi bi-exclamation-diamond"></i><span>Kendala Rental</span></a>
+                                <a href="{{ $problemRoute && Route::has($problemRoute) ? route($problemRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('problems.*') ? 'active' : '' }}"><i class="bi bi-exclamation-diamond"></i><span>Kendala Rental</span></a>
                             @endif
                         </div>
                     </details>
@@ -41,9 +59,9 @@
                         <details class="sidebar-group" {{ request()->routeIs('maintenances.*', 'maintenance-accessories.*', 'services.*') ? 'open' : '' }}>
                             <summary class="sidebar-group-toggle"><i class="bi bi-tools"></i><span>Maintenance & Service</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                             <div class="sidebar-submenu">
-                                <a href="{{ route('maintenances.index') }}" class="sidebar-link {{ request()->routeIs('maintenances.*') ? 'active' : '' }}"><i class="bi bi-tools"></i><span>Maintenance Item</span></a>
+                                <a href="{{ $maintenanceRoute && Route::has($maintenanceRoute) ? route($maintenanceRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('maintenances.*') ? 'active' : '' }}"><i class="bi bi-tools"></i><span>Maintenance Item</span></a>
                                 <a href="{{ route('maintenance-accessories.index') }}" class="sidebar-link {{ request()->routeIs('maintenance-accessories.*') ? 'active' : '' }}"><i class="bi bi-wrench-adjustable"></i><span>Maintenance Accessories</span></a>
-                                <a href="{{ route('services.index') }}" class="sidebar-link {{ request()->routeIs('services.*') ? 'active' : '' }}"><i class="bi bi-gear-wide-connected"></i><span>Data Service</span></a>
+                                <a href="{{ $serviceRoute && Route::has($serviceRoute) ? route($serviceRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('services.*') ? 'active' : '' }}"><i class="bi bi-gear-wide-connected"></i><span>Data Service</span></a>
                             </div>
                         </details>
                     @endif
@@ -52,13 +70,13 @@
                 <details class="sidebar-group" {{ request()->routeIs('accessories.*', 'stock-movements.*', 'items.*', 'transfers.*', 'rental-divisi.*', 'divisions.*', 'categories.*') ? 'open' : '' }}>
                     <summary class="sidebar-group-toggle"><i class="bi bi-boxes"></i><span>Inventaris & Stok</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                     <div class="sidebar-submenu">
-                        <a href="{{ route('accessories.index') }}" class="sidebar-link {{ request()->routeIs('accessories.*') ? 'active' : '' }}"><i class="bi bi-boxes"></i><span>Data Accessories</span></a>
+                        <a href="{{ $accessoryRoute && Route::has($accessoryRoute) ? route($accessoryRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('accessories.*') ? 'active' : '' }}"><i class="bi bi-boxes"></i><span>Data Accessories</span></a>
                         <a href="{{ route('stock-movements.index') }}" class="sidebar-link {{ request()->routeIs('stock-movements.*') ? 'active' : '' }}"><i class="bi bi-clock-history"></i><span>Riwayat Stok</span></a>
-                        <a href="{{ route('items.index') }}" class="sidebar-link {{ request()->routeIs('items.*') ? 'active' : '' }}"><i class="bi bi-upc-scan"></i><span>Data Item</span></a>
+                        <a href="{{ $itemRoute && Route::has($itemRoute) ? route($itemRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('items.*') ? 'active' : '' }}"><i class="bi bi-upc-scan"></i><span>Data Item</span></a>
                         <a href="{{ route('transfers.index') }}" class="sidebar-link {{ request()->routeIs('transfers.*') ? 'active' : '' }}"><i class="bi bi-arrow-left-right"></i><span>Transfer Stok</span></a>
                         <a href="{{ route('rental-divisi.index') }}" class="sidebar-link {{ request()->routeIs('rental-divisi.*') ? 'active' : '' }}"><i class="bi bi-building-check"></i><span>Peminjaman Divisi</span></a>
                         <a href="{{ route('divisions.index') }}" class="sidebar-link {{ request()->routeIs('divisions.*') ? 'active' : '' }}"><i class="bi bi-building"></i><span>Divisi</span></a>
-                        <a href="{{ route('categories.index') }}" class="sidebar-link {{ request()->routeIs('categories.*') ? 'active' : '' }}"><i class="bi bi-tags"></i><span>Kategori</span></a>
+                        <a href="{{ $categoryRoute && Route::has($categoryRoute) ? route($categoryRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('categories.*') ? 'active' : '' }}"><i class="bi bi-tags"></i><span>Kategori</span></a>
                     </div>
                 </details>
 
@@ -67,7 +85,7 @@
                         <summary class="sidebar-group-toggle"><i class="bi bi-graph-up-arrow"></i><span>Laporan & Keuangan</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                         <div class="sidebar-submenu">
                             <a href="{{ route('banks.index') }}" class="sidebar-link {{ request()->routeIs('banks.*') ? 'active' : '' }}"><i class="bi bi-bank"></i><span>Data Bank</span></a>
-                            <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports.*') ? 'active' : '' }}"><i class="bi bi-bar-chart"></i><span>Laporan</span></a>
+                            <a href="{{ $reportRoute && Route::has($reportRoute) ? route($reportRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('reports.*') ? 'active' : '' }}"><i class="bi bi-bar-chart"></i><span>Laporan</span></a>
                         </div>
                     </details>
                 @endif
@@ -77,7 +95,7 @@
                         <summary class="sidebar-group-toggle"><i class="bi bi-sliders"></i><span>Manajemen</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                         <div class="sidebar-submenu">
                             @if(auth()->user()->hasRole('superAdmin'))
-                                <a href="{{ route('superadmin.users.index') }}" class="sidebar-link {{ request()->routeIs('superadmin.users.*') ? 'active' : '' }}"><i class="bi bi-person-gear"></i><span>Manajemen Pengguna</span></a>
+                                <a href="{{ $userManagementRoute && Route::has($userManagementRoute) ? route($userManagementRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('superadmin.users.*') ? 'active' : '' }}"><i class="bi bi-person-gear"></i><span>Manajemen Pengguna</span></a>
                             @endif
                             @if(auth()->user()->hasRole('superAdmin'))
                                 <a href="{{ route('superadmin.integrations.index') }}" class="sidebar-link {{ request()->routeIs('superadmin.integrations.*') ? 'active' : '' }}"><i class="bi bi-plug"></i><span>Integrasi Antar Aplikasi</span></a>
