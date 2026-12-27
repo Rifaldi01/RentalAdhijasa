@@ -438,7 +438,7 @@ class IntegrationTransferController extends Controller
 
         $now = now();
         foreach ($transfers as $transfer) {
-            \\App\\Models\\IntegrationNotificationRead::query()->insertOrIgnore([
+            \App\Models\IntegrationNotificationRead::query()->insertOrIgnore([
                 'user_id' => auth()->id(),
                 'transfer_id' => $transfer->id,
                 'notification_type' => $transfer->status === 'return_requested' ? 'return' : 'request',
