@@ -3,7 +3,7 @@
 @section('content')
 <div class="mb-3">
     <h4 class="mb-1">Mapping Accessories</h4>
-    <p class="text-muted mb-0">Pilih barang berdasarkan nama. ID PenjualanApp diambil otomatis dari katalog API, tidak perlu diketahui atau diketik.</p>
+    <p class="text-muted mb-0">Pilih aplikasi tujuan dan barang berdasarkan nama. ID database antar-aplikasi dikelola otomatis.</p>
 </div>
 @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
@@ -11,11 +11,11 @@
 <div class="row"><div class="col-lg-8">
     <div class="card"><div class="card-header"><strong>Hubungkan Accessories</strong></div><div class="card-body">
         <form method="POST" action="{{ route('employe.integration.mapping.accessory.store') }}">@csrf
-            <div class="mb-3"><label class="form-label">Accessories RentalAdhijasa</label><select name="accessories_id" id="mapping-local-accessory" class="form-select select2" data-placeholder="Cari nama Accessories RentalAdhijasa" required><option value="">Cari Accessories RentalAdhijasa</option>@foreach($accessories as $accessory)<option value="{{ $accessory->id }}" @selected(old('accessories_id') == $accessory->id)>{{ $accessory->name }}</option>@endforeach</select></div>
             <div class="mb-3"><label class="form-label">Aplikasi Tujuan</label><select id="mapping-target-app" class="form-select" required><option value="">Pilih aplikasi tujuan</option><option value="penjualan">PenjualanApp</option></select></div>
-            <div class="mb-3" id="mapping-division-wrap" style="display:none"><label class="form-label">Divisi PenjualanApp</label><select id="mapping-division" class="form-select select2" required><option value="">Pilih divisi</option>@foreach($remoteDivisions as $division)<option value="{{ $division['id'] }}">{{ $division['name'] }}</option>@endforeach</select></div>
-            <div class="mb-3" id="mapping-remote-wrap" style="display:none"><label class="form-label">Accessories PenjualanApp</label><select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" required><option value="">Pilih barang</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" data-division="{{ $item['division_id'] }}">{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select></div>
-            <div class="alert alert-info py-2 small">Sistem menyarankan pasangan berdasarkan kemiripan nama/kode. Periksa kesamaan barang sebelum konfirmasi. Proses mapping tidak mengubah stok.</div>
+            <div class="mb-3" id="mapping-division-wrap" style="display:none"><label class="form-label">Divisi PenjualanApp</label><select id="mapping-division" class="form-select select2" data-placeholder="Pilih divisi"><option value="">Pilih divisi</option>@foreach($remoteDivisions as $division)<option value="{{ $division['id'] }}">{{ $division['name'] }}</option>@endforeach</select></div>
+            <div class="mb-3"><label class="form-label">Accessories RentalAdhijasa (Aplikasi Ini)</label><select name="accessories_id" id="mapping-local-accessory" class="form-select select2" data-placeholder="Cari Accessories RentalAdhijasa" required><option value="">Cari Accessories RentalAdhijasa</option>@foreach($accessories as $accessory)<option value="{{ $accessory->id }}" @selected(old('accessories_id') == $accessory->id)>{{ $accessory->name }}</option>@endforeach</select></div>
+            <div class="mb-3" id="mapping-remote-wrap" style="display:none"><label class="form-label">Accessories PenjualanApp (Aplikasi Tujuan)</label><select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" data-placeholder="Pilih Accessories PenjualanApp"><option value="">Pilih barang</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" data-division="{{ $item['division_id'] }}">{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select></div>
+            <div class="alert alert-info py-2 small">Pilih aplikasi dan divisi terlebih dahulu. Sistem dapat menyarankan pasangan berdasarkan kemiripan nama/kode. Mapping tidak mengubah stok.</div>
             <div id="mapping-suggestion" class="small text-primary mb-3" aria-live="polite"></div>
             <button class="btn btn-primary" {{ empty($remoteAccessories) ? 'disabled' : '' }}>Konfirmasi Mapping</button>
         </form>
@@ -37,16 +37,30 @@ document.addEventListener('DOMContentLoaded', function () {
     const divisionWrap = document.getElementById('mapping-division-wrap');
     const remoteWrap = document.getElementById('mapping-remote-wrap');
     if (!local || !remote || !output || !target || !division) return;
+
     const refreshCatalog = function () {
-        const enabled = target.value === 'penjualan' && !!division.value;
-        divisionWrap.style.display = target.value === 'penjualan' ? '' : 'none';
+        const isPenjualan = target.value === 'penjualan';
+        const divisionSelected = !!division.value;
+        const enabled = isPenjualan && divisionSelected;
+        divisionWrap.style.display = isPenjualan ? '' : 'none';
+        division.required = isPenjualan;
         remoteWrap.style.display = enabled ? '' : 'none';
-        Array.from(remote.options).forEach(option => { if (option.value) option.hidden = !enabled || option.dataset.division !== division.value; });
-        remote.value = ''; output.textContent = '';
+        remote.required = enabled;
+        Array.from(remote.options).forEach(option => {
+            if (!option.value) return;
+            option.disabled = !enabled || option.dataset.division !== division.value;
+        });
+        remote.value = '';
+        output.textContent = '';
+        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            window.jQuery(remote).trigger('change.select2');
+            window.jQuery(division).trigger('change.select2');
+        }
     };
-    target.addEventListener('change', refreshCatalog);
+    target.addEventListener('change', function () { division.value = ''; refreshCatalog(); });
     division.addEventListener('change', refreshCatalog);
     refreshCatalog();
+
     const normalize = value => (value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     const score = (left, right) => {
         const a = normalize(left).split(' ').filter(Boolean);
@@ -59,19 +73,24 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!selected || !selected.value) { output.textContent = ''; return; }
         let best = null, bestScore = 0;
         Array.from(remote.options).forEach(option => {
-            if (!option.value || option.hidden) return;
+            if (!option.value || option.disabled) return;
             const current = score(selected.textContent, option.textContent);
             if (current > bestScore) { best = option; bestScore = current; }
         });
         if (best && bestScore >= 0.5) {
-            output.innerHTML = 'Saran kecocokan (' + Math.round(bestScore * 100) + '%): <button type="button" class="btn btn-sm btn-link p-0 align-baseline" id="apply-mapping-suggestion"></button>';
-            document.getElementById('apply-mapping-suggestion').textContent = best.textContent.trim();
-            document.getElementById('apply-mapping-suggestion').addEventListener('click', function () {
+            output.textContent = 'Saran kecocokan (' + Math.round(bestScore * 100) + '%): ';
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-sm btn-link p-0 align-baseline';
+            button.textContent = best.textContent.trim();
+            button.addEventListener('click', function () {
                 remote.value = best.value;
-                remote.dispatchEvent(new Event('change', { bubbles: true }));
+                if (window.jQuery) window.jQuery(remote).trigger('change');
+                else remote.dispatchEvent(new Event('change', { bubbles: true }));
             });
+            output.appendChild(button);
         } else {
-            output.textContent = 'Belum ditemukan pasangan dengan tingkat kemiripan yang cukup. Silakan cari dan pilih secara manual.';
+            output.textContent = 'Belum ditemukan pasangan yang cukup mirip. Silakan pilih secara manual.';
         }
     });
 });
