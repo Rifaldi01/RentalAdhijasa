@@ -149,6 +149,7 @@ document.addEventListener('DOMContentLoaded', function () {
             ? window.jQuery(divisionSelect).val()
             : divisionSelect.value) : '';
         const divisionId = String(selectedDivision || '');
+        const requiresDivision = targetSelect && targetSelect.value === 'penjualan';
         const catalogUnavailable = {{ $catalogError ? 'true' : 'false' }};
 
         wrapper.querySelectorAll('.catalog-item').forEach(function (select) {
@@ -180,7 +181,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 const filteredGroup = group.cloneNode(false);
                 Array.from(group.children).forEach(function (option) {
-                    if (divisionId && String(option.dataset.divisionId || '') === divisionId) {
+                    // PenjualanApp memiliki divisi sumber sehingga katalog wajib dibatasi
+                    // ke divisi yang dipilih. Partner Rental tidak memiliki selector divisi.
+                    if (!requiresDivision || (divisionId && String(option.dataset.divisionId || '') === divisionId)) {
                         filteredGroup.appendChild(option.cloneNode(true));
                         matchingOptions++;
                     }
