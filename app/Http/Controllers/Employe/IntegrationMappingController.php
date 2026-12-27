@@ -24,6 +24,7 @@ class IntegrationMappingController extends Controller
         $remoteAccessories = [];
         $remoteDivisions = [];
         $catalogError = null;
+        $selectedPartner = IntegrationPartner::where('system_code', $selectedTarget)->where('is_active', true)->first();
         $connection = $this->partnerConnection($selectedTarget);
 
         if (!$partners->contains('system_code', $selectedTarget) && !($selectedTarget === 'penjualan' && $connection['base_url'] !== '')) {
@@ -36,7 +37,8 @@ class IntegrationMappingController extends Controller
                     ->timeout(15)->get($connection['base_url'].'/api/integration/v1/catalog');
                 $expectedSystem = $selectedTarget === 'penjualan' ? 'penjualan' : 'rental';
                 if ($response->successful() && $response->json('system') === $expectedSystem) {
-                    $remoteAccessories = $response->json('mapping_accessories', []);
+                    $remoteAccessories = $selectedPartner && !$selectedPartner->allows('provide_accessories')
+                        ? [] : $response->json('mapping_accessories', []);
                     $remoteDivisions = $response->json('divisions', []);
                 } else {
                     $catalogError = 'Katalog '.$selectedTarget.' gagal dimuat (HTTP '.$response->status().').';
