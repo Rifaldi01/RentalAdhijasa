@@ -129,7 +129,7 @@ class IntegrationTransferController extends Controller
 
         $transfer = DB::transaction(function () use ($validated, $mappedLines) {
             $transfer = IntegrationTransfer::create([
-                'transfer_uuid' => (string) Str::uuid(),
+                // transfer_uuid dibuat otomatis oleh model dengan format REQ- + 16 karakter hex.
                 'direction' => 'outgoing',
                 'requester_system' => 'rental',
                 'provider_system' => 'penjualan',
