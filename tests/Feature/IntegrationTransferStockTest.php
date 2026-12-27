@@ -20,7 +20,7 @@ class IntegrationTransferStockTest extends TestCase
     {
         $user = User::create([
             'name' => 'Employe Test',
-            'email' => 'employe-test@example.test',
+            'email' => 'employe-test-'.Str::lower(Str::random(10)).'@example.test',
             'password' => Hash::make('secret'),
             'phone' => '081234567890',
         ]);
