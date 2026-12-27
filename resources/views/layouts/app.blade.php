@@ -93,7 +93,7 @@
     <main class="main-area {{ auth()->check() ? '' : 'guest-main' }}">
         @auth
             <header class="topbar">
-                <button class="mobile-menu" id="sidebarToggle" type="button" aria-label="Buka menu" aria-controls="appSidebar" aria-expanded="false"><i class="bi bi-list"></i></button>
+                <button class="sidebar-toggle-button" id="sidebarToggle" type="button" aria-label="Kecilkan sidebar" aria-controls="appSidebar" aria-expanded="true" title="Kecilkan / lebarkan sidebar"><i class="bi bi-layout-sidebar-inset"></i></button>
                 <div class="breadcrumb-line"><span>Workspace</span><i class="bi bi-chevron-right"></i><strong>@yield('breadcrumb', 'Dashboard')</strong></div>
                 <div class="topbar-right"><a href="{{ route('notifications.index') }}" class="topbar-date position-relative text-decoration-none" title="Notifikasi"><i class="bi bi-bell"></i> Notifikasi @if(auth()->user()->unreadNotifications()->count())<span class="badge text-bg-danger">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a><span class="system-status"><span></span> Sistem aktif</span><div class="topbar-date"><i class="bi bi-calendar3"></i> {{ now()->translatedFormat('d F Y') }}</div></div>
             </header>
