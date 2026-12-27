@@ -38,6 +38,51 @@ class IntegrationTransfer extends Model
                 event(new \App\Events\IntegrationTransferUpdated($transfer));
             });
         });
+        static::created(function (self $transfer) {
+            if ($transfer->direction !== 'incoming') {
+                return;
+            }
+
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
+                \App\Support\IntegrationPush::send(
+                    \App\Models\User::role('employe')->get(),
+                    'Permintaan barang baru',
+                    'Ada permintaan barang dari PenjualanApp.',
+                    route('employe.integration.incoming'),
+                    'rental-transfer-'.$transfer->transfer_uuid
+                );
+            });
+        });
+
+        static::updated(function (self $transfer) {
+            if (!$transfer->wasChanged('status')) {
+                return;
+            }
+
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
+                if ($transfer->direction === 'incoming' && $transfer->status === 'return_requested') {
+                    \App\Support\IntegrationPush::send(
+                        \App\Models\User::role('employe')->get(),
+                        'Permintaan retur barang',
+                        'Ada pengajuan retur barang dari PenjualanApp.',
+                        route('employe.integration.incoming'),
+                        'rental-return-'.$transfer->transfer_uuid
+                    );
+                    return;
+                }
+
+                if ($transfer->direction === 'outgoing' && in_array($transfer->status, ['shipped', 'rejected'], true) && $transfer->requested_by) {
+                    $approved = $transfer->status === 'shipped';
+                    \App\Support\IntegrationPush::send(
+                        \App\Models\User::whereKey($transfer->requested_by)->get(),
+                        $approved ? 'Permintaan barang disetujui' : 'Permintaan barang ditolak',
+                        $approved ? 'Permintaan barang Anda telah diproses oleh RentalAdhijasa.' : 'Permintaan barang Anda ditolak oleh RentalAdhijasa.',
+                        route('employe.integration.outgoing'),
+                        'rental-result-'.$transfer->transfer_uuid
+                    );
+                }
+            });
+        });
     }
 
     protected $guarded = [];
