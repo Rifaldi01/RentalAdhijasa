@@ -58,6 +58,7 @@ class IntegrationPartnerController extends Controller
     {
         $data = $request->validate([
             'base_url' => ['nullable', 'url', 'max:500'],
+            'remote_api_key' => ['nullable', 'string', 'max:500'],
             'is_active' => ['nullable', 'boolean'],
             'can_request_accessories' => ['nullable', 'boolean'],
             'can_request_items' => ['nullable', 'boolean'],
