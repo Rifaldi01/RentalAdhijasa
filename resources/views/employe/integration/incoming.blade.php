@@ -6,7 +6,7 @@
 <thead><tr><th>Referensi</th><th>Barang</th><th>Catatan</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody>
 @foreach($transfers as $transfer)
 <tr>
-<td>{{ $transfer->reference ?: $transfer->transfer_uuid }}</td>
+<td>{{ $transfer->reference ?: $transfer->transfer_uuid }}<small class="text-muted d-block">{{ $partners->get($transfer->requester_system)?->name ?? $transfer->requester_system }}</small></td>
 <td>@foreach($transfer->lines as $line)<div>{{ $line->name }} <small class="text-muted">({{ ucfirst($line->item_type) }} · {{ $line->quantity }}{{ $line->serial_number ? ' · '.$line->serial_number : '' }})</small></div>@endforeach</td>
 <td>{{ $transfer->notes ?: '-' }}</td>
 <td><span class="badge bg-warning">{{ strtoupper(str_replace('_', ' ', $transfer->status)) }}</span></td>
