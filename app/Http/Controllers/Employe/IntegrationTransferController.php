@@ -64,8 +64,14 @@ class IntegrationTransferController extends Controller
             try {
                 $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])
                     ->timeout(15)->get($connection['base_url'].'/api/integration/v1/catalog');
-                $expectedSystem = $selectedTarget === 'penjualan' ? 'penjualan' : 'rental';
-                if ($response->successful() && $response->json('system') === $expectedSystem) {
+                // Partner rental dapat mengidentifikasi dirinya dengan kode sistem spesifik
+                // (mis. rentaldhyas/rentaldnd) atau identitas kompatibilitas "rental".
+                $remoteSystem = (string) $response->json('system', '');
+                $validSystems = $selectedTarget === 'penjualan'
+                    ? ['penjualan']
+                    : ['rental', $selectedTarget];
+
+                if ($response->successful() && in_array($remoteSystem, $validSystems, true)) {
                     $catalog['accessories'] = $response->json('accessories', []);
                     $catalog['items'] = $response->json('items', []);
                     $catalog['divisions'] = $response->json('divisions', []);
