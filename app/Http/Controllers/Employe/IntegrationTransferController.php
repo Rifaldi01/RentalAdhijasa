@@ -478,7 +478,9 @@ class IntegrationTransferController extends Controller
      */
     private function syncPartnerAccessoryMappings(string $remoteSystem, array $remoteAccessories): void
     {
-        DB::transaction(function () use ($remoteSystem, $remoteAccessories) {
+        $mappingsToSync = collect();
+
+        DB::transaction(function () use ($remoteSystem, $remoteAccessories, $mappingsToSync) {
             foreach ($remoteAccessories as $remoteAccessory) {
                 $remoteId = (int) ($remoteAccessory['remote_item_id'] ?? 0);
                 $integrationUuid = (string) ($remoteAccessory['integration_uuid'] ?? '');
@@ -526,20 +528,23 @@ class IntegrationTransferController extends Controller
                     'remote_accessories_id' => $remoteId,
                 ]);
 
-                // Lengkapi sisi mapping provider agar partner juga dapat meminta
-                // Accessories yang sama dari arah sebaliknya.
-                $syncError = $this->syncToPartner([
+                $mappingsToSync->push([
                     'item_type' => 'accessory',
                     'integration_uuid' => $integrationUuid,
                     'local_item_id' => $remoteId,
                     'remote_item_id' => $localAccessory->id,
-                ], $remoteSystem);
-
-                if ($syncError) {
-                    report(new \RuntimeException($syncError));
-                }
+                ]);
             }
         }, 3);
+
+        // Panggil API partner setelah transaksi lokal selesai agar tidak menahan lock DB.
+        foreach ($mappingsToSync as $mapping) {
+            $syncError = $this->syncToPartner($mapping, $remoteSystem);
+
+            if ($syncError) {
+                report(new \RuntimeException($syncError));
+            }
+        }
     }
 
     private function partnerConnection(string $systemCode): array
