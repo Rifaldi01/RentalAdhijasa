@@ -258,10 +258,14 @@ const initializeIntegrationForm = function () {
             }
 
             updateRow(row);
-            // Gunakan native select untuk katalog barang. Select2 global pada layout
-            // dapat menginisialisasi ulang elemen ini sebelum/sesudah katalog difilter,
-            // sehingga opsi baru tampak hanya setelah baris ditambahkan.
-            // Division selector tetap menggunakan Select2; katalog barang tidak.
+            // Inisialisasi kembali Select2 setelah opsi katalog selesai dibangun.
+            // Ini menjaga tampilan dropdown tetap sinkron dengan opsi native terbaru.
+            if (window.initializeSelect2) {
+                window.initializeSelect2(select);
+            }
+            if (window.jQuery) {
+                window.jQuery(select).trigger('change.select2');
+            }
         });
     }
     // Tangani perubahan native dan event Select2 agar filter selalu dijalankan
