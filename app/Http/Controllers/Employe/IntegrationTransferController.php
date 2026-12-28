@@ -536,7 +536,7 @@ class IntegrationTransferController extends Controller
                 ], $remoteSystem);
 
                 if ($syncError) {
-                    report(new \\RuntimeException($syncError));
+                    report(new \RuntimeException($syncError));
                 }
             }
         }, 3);
