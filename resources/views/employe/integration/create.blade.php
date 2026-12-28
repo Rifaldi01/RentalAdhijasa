@@ -154,6 +154,17 @@ document.addEventListener('DOMContentLoaded', function () {
             $division.prop('disabled', shouldDisable);
             $division.attr('aria-disabled', shouldDisable ? 'true' : 'false');
             $division.trigger('change.select2');
+
+            // Kunci juga elemen visual Select2. Pada beberapa inisialisasi tema,
+            // native select sudah disabled tetapi container dropdown masih menerima klik.
+            const $select2Container = $division.next('.select2-container');
+            $select2Container
+                .toggleClass('select2-container--disabled', shouldDisable)
+                .attr('aria-disabled', shouldDisable ? 'true' : 'false')
+                .css({
+                    'pointer-events': shouldDisable ? 'none' : '',
+                    'opacity': shouldDisable ? '0.65' : ''
+                });
         }
 
         const help = document.getElementById('division-help');
