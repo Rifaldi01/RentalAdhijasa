@@ -127,7 +127,7 @@
 
 @push('js')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+const initializeIntegrationForm = function () {
     const wrapper = document.getElementById('integration-lines');
     const addButton = document.getElementById('add-line');
     const divisionSelect = document.getElementById('division-id');
@@ -364,6 +364,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
     wrapper.querySelectorAll('.integration-line').forEach(updateRow);
     filterCatalog();
-});
+};
+
+// Jalankan setelah initializer Select2 global dari layout selesai.
+// Jika memakai DOMContentLoaded native, callback halaman dapat berjalan
+// sebelum callback jQuery ready yang memasang Select2 pada elemen awal.
+if (window.jQuery) {
+    window.jQuery(initializeIntegrationForm);
+} else if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeIntegrationForm);
+} else {
+    initializeIntegrationForm();
+}
 </script>
 @endpush
