@@ -143,14 +143,34 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!divisionSelect || !targetSelect) return;
         const isPenjualan = targetSelect.value === 'penjualan';
         const catalogUnavailable = {{ $catalogError ? 'true' : 'false' }};
-        divisionSelect.disabled = !isPenjualan || catalogUnavailable;
-        divisionSelect.required = isPenjualan;
+        const shouldDisable = !isPenjualan || catalogUnavailable;
+
+        // Atur native select dan instance Select2 sekaligus. Select2 dapat tetap
+        // membuka dropdown jika hanya properti DOM yang diubah setelah inisialisasi.
+        divisionSelect.disabled = shouldDisable;
+        divisionSelect.required = isPenjualan && !catalogUnavailable;
+        if (window.jQuery) {
+            const $division = window.jQuery(divisionSelect);
+            $division.prop('disabled', shouldDisable);
+            $division.attr('aria-disabled', shouldDisable ? 'true' : 'false');
+            $division.trigger('change.select2');
+        }
+
         const help = document.getElementById('division-help');
         if (help) {
             help.textContent = isPenjualan
                 ? 'Pilih divisi sumber stok PenjualanApp.'
                 : 'Tidak berlaku untuk aplikasi tujuan ini. Pilihan divisi aktif hanya jika tujuan adalah PenjualanApp.';
         }
+    }
+
+    // Cegah dropdown Select2 terbuka saat divisi tidak relevan.
+    if (window.jQuery && divisionSelect) {
+        window.jQuery(divisionSelect).on('select2:opening', function (event) {
+            if (divisionSelect.disabled || targetSelect.value !== 'penjualan') {
+                event.preventDefault();
+            }
+        });
     }
     updateDivisionControl();
     let index = 1;
