@@ -525,6 +525,19 @@ class IntegrationTransferController extends Controller
                     'accessories_id' => $localAccessory->id,
                     'remote_accessories_id' => $remoteId,
                 ]);
+
+                // Lengkapi sisi mapping provider agar partner juga dapat meminta
+                // Accessories yang sama dari arah sebaliknya.
+                $syncError = $this->syncToPartner([
+                    'item_type' => 'accessory',
+                    'integration_uuid' => $integrationUuid,
+                    'local_item_id' => $remoteId,
+                    'remote_item_id' => $localAccessory->id,
+                ], $remoteSystem);
+
+                if ($syncError) {
+                    report(new \\RuntimeException($syncError));
+                }
             }
         }, 3);
     }
