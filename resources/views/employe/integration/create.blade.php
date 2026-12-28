@@ -27,9 +27,11 @@
                     </select>
                     <small class="text-muted">Katalog akan dimuat ulang sesuai aplikasi tujuan.</small>
                 </div>
-                <div class="col-md-6 mb-3" id="division-wrap" style="{{ $selectedTarget === 'penjualan' ? '' : 'display:none' }}">
+                <div class="col-md-6 mb-3" id="division-wrap">
                     <label class="form-label">Minta dari Divisi PenjualanApp</label>
-                    <select name="division_id" id="division-id" class="form-select" {{ $selectedTarget === 'penjualan' ? 'required' : '' }} {{ $catalogError ? 'disabled' : '' }}>
+                    <select name="division_id" id="division-id" class="form-select"
+                        {{ $selectedTarget === 'penjualan' ? 'required' : '' }}
+                        {{ ($selectedTarget !== 'penjualan' || $catalogError) ? 'disabled' : '' }}>
                         <option value="">Pilih divisi sumber stok</option>
                         @foreach($catalog['divisions'] as $division)
                             <option value="{{ $division['id'] }}" {{ (string) $selectedDivisionId === (string) $division['id'] ? 'selected' : '' }}>
@@ -37,7 +39,9 @@
                             </option>
                         @endforeach
                     </select>
-                    <small class="text-muted">Khusus PenjualanApp, semua barang dalam satu permintaan harus berasal dari divisi yang sama.</small>
+                    <small class="text-muted" id="division-help">
+                        {{ $selectedTarget === 'penjualan' ? 'Pilih divisi sumber stok PenjualanApp.' : 'Tidak berlaku untuk aplikasi tujuan ini. Pilihan divisi aktif hanya jika tujuan adalah PenjualanApp.' }}
+                    </small>
                 </div>
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Nomor Referensi</label>
@@ -135,7 +139,20 @@ document.addEventListener('DOMContentLoaded', function () {
         url.searchParams.delete('division_id');
         window.location.href = url.toString();
     });
-    if (divisionWrap && targetSelect) divisionWrap.style.display = targetSelect.value === 'penjualan' ? '' : 'none';
+    function updateDivisionControl() {
+        if (!divisionSelect || !targetSelect) return;
+        const isPenjualan = targetSelect.value === 'penjualan';
+        const catalogUnavailable = {{ $catalogError ? 'true' : 'false' }};
+        divisionSelect.disabled = !isPenjualan || catalogUnavailable;
+        divisionSelect.required = isPenjualan;
+        const help = document.getElementById('division-help');
+        if (help) {
+            help.textContent = isPenjualan
+                ? 'Pilih divisi sumber stok PenjualanApp.'
+                : 'Tidak berlaku untuk aplikasi tujuan ini. Pilihan divisi aktif hanya jika tujuan adalah PenjualanApp.';
+        }
+    }
+    updateDivisionControl();
     let index = 1;
 
     // Simpan katalog asli setiap baris. Daftar yang ditampilkan selalu dibangun ulang
