@@ -78,6 +78,9 @@ class IntegrationTransferController extends Controller
                     $partner = IntegrationPartner::where('system_code', $selectedTarget)->where('is_active', true)->first();
                     if ($partner && !$partner->allows('provide_accessories')) $catalog['accessories'] = [];
                     if ($partner && !$partner->allows('provide_items')) $catalog['items'] = [];
+                    if ($selectedTarget !== 'penjualan' && $catalog['accessories']) {
+                        $this->syncPartnerAccessoryMappings($selectedTarget, $catalog['accessories']);
+                    }
                 } else {
                     $catalogError = 'Katalog '.$selectedTarget.' tidak dapat dimuat (HTTP '.$response->status().').';
                 }
@@ -466,6 +469,64 @@ class IntegrationTransferController extends Controller
             report($exception);
             $this->mergeMetadata($transfer, ['sync_error' => 'Aplikasi tujuan '.$transfer->provider_system.' tidak dapat dihubungi.']);
         }
+    }
+
+    /**
+     * Sinkronkan identitas Accessories dari katalog partner ke mapping lokal.
+     * Jika nama belum ada di katalog lokal, buat master Accessories dengan stok 0;
+     * stok baru bertambah setelah transfer benar-benar diterima.
+     */
+    private function syncPartnerAccessoryMappings(string $remoteSystem, array $remoteAccessories): void
+    {
+        DB::transaction(function () use ($remoteSystem, $remoteAccessories) {
+            foreach ($remoteAccessories as $remoteAccessory) {
+                $remoteId = (int) ($remoteAccessory['remote_item_id'] ?? 0);
+                $integrationUuid = (string) ($remoteAccessory['integration_uuid'] ?? '');
+                $name = trim((string) ($remoteAccessory['name'] ?? ''));
+
+                if ($remoteId < 1 || !Str::isUuid($integrationUuid) || $name === '') {
+                    continue;
+                }
+
+                $mapping = IntegrationAccessoryMapping::query()
+                    ->where('remote_system', $remoteSystem)
+                    ->where(function ($query) use ($remoteId, $integrationUuid) {
+                        $query->where('remote_accessories_id', $remoteId)
+                            ->orWhere('integration_uuid', $integrationUuid);
+                    })
+                    ->first();
+
+                if ($mapping) {
+                    $mapping->update([
+                        'integration_uuid' => $integrationUuid,
+                        'remote_accessories_id' => $remoteId,
+                    ]);
+                    continue;
+                }
+
+                $localAccessory = Accessories::query()
+                    ->where('name', $name)
+                    ->whereNotIn('id', IntegrationAccessoryMapping::query()
+                        ->select('accessories_id')
+                        ->where('remote_system', $remoteSystem))
+                    ->orderBy('id')
+                    ->first();
+
+                if (!$localAccessory) {
+                    $localAccessory = Accessories::create([
+                        'name' => $name,
+                        'stok' => 0,
+                    ]);
+                }
+
+                IntegrationAccessoryMapping::create([
+                    'integration_uuid' => $integrationUuid,
+                    'remote_system' => $remoteSystem,
+                    'accessories_id' => $localAccessory->id,
+                    'remote_accessories_id' => $remoteId,
+                ]);
+            }
+        }, 3);
     }
 
     private function partnerConnection(string $systemCode): array
