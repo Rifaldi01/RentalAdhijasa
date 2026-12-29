@@ -9,6 +9,21 @@ use RealRashid\SweetAlert\Facades\Alert;
 
 class EditController extends Controller
 {
+    public function editOwn()
+    {
+        $user = auth()->user();
+
+        return view('profile.index', [
+            'user' => $user,
+            'url' => route('profile.self.update'),
+        ]);
+    }
+
+    public function updateOwn(Request $request)
+    {
+        return $this->save($request, auth()->id());
+    }
+
     /**
      * Display a listing of the resource.
      */

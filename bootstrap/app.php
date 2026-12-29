@@ -25,11 +25,16 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/marketing.php'));
         }
     )
+    ->withBroadcasting(
+        __DIR__.'/../routes/channels.php',
+        ['middleware' => ['web', 'auth']]
+    )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
+            'integration.key' => \App\Http\Middleware\VerifyIntegrationKey::class,
             'Excel' => Maatwebsite\Excel\Facades\Excel::class,
         ]);
         $middleware->web(append: [

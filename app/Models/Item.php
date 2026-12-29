@@ -11,6 +11,7 @@ class Item extends Model
 {
     use HasFactory, SoftDeletes;
     protected $guarded = [];
+    protected $casts = ['is_external' => 'boolean'];
     protected $table = 'items';
 
     public function cat()

@@ -54,17 +54,22 @@
             </a>
             <ul>
                 <li>
-                    <a href="{{ url('employe/integrasi/permintaan') }}">
+                    <a href="{{ route('employe.integration.outgoing') }}">
                         <i class='bx bx-send'></i> Permintaan ke Penjualan
                     </a>
                 </li>
                 <li>
-                    <a href="{{ url('employe/integrasi/permintaan-masuk') }}">
+                    <a href="{{ route('employe.integration.incoming') }}">
                         <i class='bx bx-inbox'></i> Permintaan dari Penjualan
                     </a>
                 </li>
                 <li>
-                    <a href="{{ url('employe/integrasi/riwayat') }}">
+                    <a href="{{ route('employe.integration.mapping') }}">
+                        <i class='bx bx-link'></i> Mapping Barang
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('employe.integration.history') }}">
                         <i class='bx bx-history'></i> Riwayat Transfer
                     </a>
                 </li>

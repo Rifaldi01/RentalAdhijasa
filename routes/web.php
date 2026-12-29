@@ -10,6 +10,8 @@ use App\Http\Controllers\Employe\MaintenanceController;
 use App\Http\Controllers\Employe\RentalController;
 use App\Http\Controllers\Employe\AccessoriesMaintenace;
 use App\Http\Controllers\AccessoriesSaleController;
+use App\Http\Controllers\Employe\IntegrationTransferController;
+use App\Http\Controllers\Employe\IntegrationMappingController;
 
 Route::get('/', function () {
     return redirect()->route('login');
@@ -17,11 +19,32 @@ Route::get('/', function () {
 Auth::routes([
     'register' => false
 ]);
-Route::group(['middleware' => ['auth:web'], 'prefix' => 'employe'], function () {
-    Route::resource('/profile/edit', EditController::class)->names('profile.edit');
+Route::middleware('auth:web')->group(function () {
+    Route::get('/profile', [EditController::class, 'editOwn'])->name('profile.self.edit');
+    Route::put('/profile', [EditController::class, 'updateOwn'])->name('profile.self.update');
+    Route::get('/panduan-penggunaan', function () {
+        return view('guide.usage');
+    })->name('guide.usage');
 });
 
 Route::group(['middleware' => ['auth:web', 'role:employe'], 'prefix' => 'employe'], function () {
+    Route::get('/integrasi/mapping', [IntegrationMappingController::class, 'index'])->name('employe.integration.mapping');
+    Route::post('/integrasi/mapping/accessory', [IntegrationMappingController::class, 'storeAccessory'])->name('employe.integration.mapping.accessory.store');
+    Route::post('/integrasi/mapping/item', [IntegrationMappingController::class, 'storeItem'])->name('employe.integration.mapping.item.store');
+    Route::delete('/integrasi/mapping/accessory/{mapping}', [IntegrationMappingController::class, 'destroyAccessory'])->name('employe.integration.mapping.accessory.destroy');
+    Route::delete('/integrasi/mapping/item/{mapping}', [IntegrationMappingController::class, 'destroyItem'])->name('employe.integration.mapping.item.destroy');
+    Route::get('/integrasi/permintaan', [IntegrationTransferController::class, 'outgoing'])->name('employe.integration.outgoing');
+    Route::get('/integrasi/permintaan/buat', [IntegrationTransferController::class, 'create'])->name('employe.integration.create');
+    Route::post('/integrasi/permintaan', [IntegrationTransferController::class, 'store'])->name('employe.integration.store');
+    Route::post('/integrasi/{transfer}/retry-sync', [IntegrationTransferController::class, 'retrySync'])->name('employe.integration.retry-sync');
+    Route::get('/integrasi/permintaan-masuk', [IntegrationTransferController::class, 'incoming'])->name('employe.integration.incoming');
+    Route::post('/integrasi/notifikasi/read', [IntegrationTransferController::class, 'markNotificationsRead'])->name('employe.integration.notifications.read');
+    Route::get('/integrasi/riwayat', [IntegrationTransferController::class, 'history'])->name('employe.integration.history');
+    Route::post('/integrasi/{transfer}/approve', [IntegrationTransferController::class, 'approve'])->name('employe.integration.approve');
+    Route::post('/integrasi/{transfer}/reject', [IntegrationTransferController::class, 'reject'])->name('employe.integration.reject');
+    Route::post('/integrasi/{transfer}/receive', [IntegrationTransferController::class, 'receive'])->name('employe.integration.receive');
+    Route::post('/integrasi/{transfer}/return', [IntegrationTransferController::class, 'returnTransfer'])->name('employe.integration.return');
+    Route::post('/integrasi/{transfer}/confirm-return', [IntegrationTransferController::class, 'confirmReturn'])->name('employe.integration.confirm-return');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/', function () {
         return redirect()->route('dashboard');
@@ -70,3 +93,9 @@ Route::group(['middleware' => ['auth:web', 'role:employe|manager'], 'prefix' => 
 
 
 
+
+
+Route::middleware('auth')->prefix('push')->name('push.')->group(function () {
+    Route::post('/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'store'])->name('subscribe');
+    Route::delete('/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'destroy'])->name('unsubscribe');
+});

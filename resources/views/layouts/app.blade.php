@@ -16,70 +16,102 @@
 <body class="app-body">
 <div class="app-shell {{ auth()->check() ? '' : 'guest-shell' }}">
     @auth
+        @php
+            $user = auth()->user();
+            $isSuperAdmin = $user->hasRole('superAdmin');
+            $isManager = $user->hasRole('manager');
+            $isAdmin = $user->hasRole('admin');
+            $isEmploye = $user->hasRole('employe');
+            $customerRoute = $isSuperAdmin ? 'superadmin.customer.index' : ($isManager ? 'manager.customer.index' : ($isAdmin ? 'admin.customer.index' : null));
+            $rentalRoute = $isSuperAdmin ? 'superadmin.rental.index' : ($isManager ? 'manager.rental.index' : ($isAdmin ? 'admin.rental.index' : ($isEmploye ? 'employe.rental' : null)));
+            $problemRoute = $isSuperAdmin ? 'rental.problems' : ($isManager ? 'manager.rental.problems' : ($isAdmin ? 'admin.rental.problems' : null));
+            $maintenanceRoute = $isSuperAdmin ? 'mainten.index' : ($isManager ? 'manager.mainten.index' : ($isAdmin ? 'admin.mainten.index' : ($isEmploye ? 'employe.mainten' : null)));
+            $serviceRoute = $isSuperAdmin ? 'superadmin.service.index' : ($isManager ? 'manager.service.index' : ($isAdmin ? 'admin.service.index' : null));
+            $accessoryRoute = $isSuperAdmin ? 'superadmin.acces.index' : ($isManager ? 'manager.acces.index' : ($isAdmin ? 'admin.acces.index' : ($isEmploye ? 'employe.acces' : null)));
+            $itemRoute = $isSuperAdmin ? 'superadmin.item.index' : ($isManager ? 'manager.item.index' : ($isAdmin ? 'admin.item.index' : 'employe.item.index'));
+            $categoryRoute = $isSuperAdmin ? 'superadmin.cat.index' : ($isAdmin ? 'admin.cat.index' : null);
+            $reportRoute = $isSuperAdmin ? 'rental.report' : ($isManager ? 'manager.rental.report' : ($isAdmin ? 'admin.rental.report' : null));
+            $userManagementRoute = $isSuperAdmin ? 'superadmin.account.index' : null;
+            $dashboardRoute = $isSuperAdmin ? 'superadmin.dashboard' : ($isManager ? 'manager.dashboard' : ($isAdmin ? 'admin.dashboard' : 'dashboard'));
+        @endphp
         <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
         <aside class="sidebar" id="appSidebar" aria-label="Navigasi utama">
-            <a href="{{ route('dashboard') }}" class="brand"><span class="brand-logo-wrap"><img src="{{ asset('logo/logo-adhijasa.png') }}" alt="Logo Adhijasa" class="brand-logo"></span><span class="brand-copy"><strong>ADHIJASA</strong><small>RENTAL MANAGEMENT</small></span></a>
+            <a href="{{ route($dashboardRoute) }}" class="brand"><span class="brand-logo-wrap"><img src="{{ asset('logo/logo-adhijasa.png') }}" alt="Logo Adhijasa" class="brand-logo"></span><span class="brand-copy"><strong>ADHIJASA</strong><small>RENTAL MANAGEMENT</small></span></a>
             <div class="sidebar-label">WORKSPACE</div>
             <nav class="sidebar-nav" aria-label="Menu aplikasi">
-                <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+                <a href="{{ route($dashboardRoute) }}" class="sidebar-link {{ request()->routeIs($dashboardRoute) ? 'active' : '' }}"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
 
-                @if(auth()->user()->hasAnyRole(['superAdmin', 'manager', 'admin', 'gudang']))
-                    <details class="sidebar-group" {{ request()->routeIs('customers.*', 'rentals.*', 'problems.*') ? 'open' : '' }}>
+                @if(auth()->user()->hasAnyRole(['superAdmin', 'manager', 'admin', 'employe']))
+                    <details class="sidebar-group" {{ request()->routeIs('superadmin.customer.*', 'manager.customer.*', 'admin.customer.*', 'superadmin.rental.*', 'manager.rental.*', 'admin.rental.*', 'employe.rental*', 'rental.problems', 'manager.rental.problems', 'admin.rental.problems') ? 'open' : '' }}>
                         <summary class="sidebar-group-toggle"><i class="bi bi-calendar2-check"></i><span>Rental</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                         <div class="sidebar-submenu">
                             @if(auth()->user()->hasAnyRole(['superAdmin', 'manager', 'admin']))
-                                <a href="{{ route('customers.index') }}" class="sidebar-link {{ request()->routeIs('customers.*') ? 'active' : '' }}"><i class="bi bi-people"></i><span>Data Customer</span></a>
+                                <a href="{{ $customerRoute && Route::has($customerRoute) ? route($customerRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('superadmin.customer.*', 'manager.customer.*', 'admin.customer.*') ? 'active' : '' }}"><i class="bi bi-people"></i><span>Data Customer</span></a>
                             @endif
-                            <a href="{{ route('rentals.index') }}" class="sidebar-link {{ request()->routeIs('rentals.*') ? 'active' : '' }}"><i class="bi bi-clipboard2-check"></i><span>Data Rental</span></a>
+                            <a href="{{ $rentalRoute && Route::has($rentalRoute) ? route($rentalRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('superadmin.rental.*', 'manager.rental.*', 'admin.rental.*', 'employe.rental*') ? 'active' : '' }}"><i class="bi bi-clipboard2-check"></i><span>Data Rental</span></a>
                             @if(auth()->user()->hasAnyRole(['superAdmin', 'manager', 'admin']))
-                                <a href="{{ route('problems.index') }}" class="sidebar-link {{ request()->routeIs('problems.*') ? 'active' : '' }}"><i class="bi bi-exclamation-diamond"></i><span>Kendala Rental</span></a>
+                                <a href="{{ $problemRoute && Route::has($problemRoute) ? route($problemRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('rental.problems', 'manager.rental.problems', 'admin.rental.problems') ? 'active' : '' }}"><i class="bi bi-exclamation-diamond"></i><span>Kendala Rental</span></a>
                             @endif
                         </div>
                     </details>
 
                     @if(auth()->user()->hasAnyRole(['superAdmin', 'manager', 'admin']))
-                        <details class="sidebar-group" {{ request()->routeIs('maintenances.*', 'maintenance-accessories.*', 'services.*') ? 'open' : '' }}>
+                        <details class="sidebar-group" {{ request()->routeIs('mainten.*', 'manager.mainten.*', 'admin.mainten.*', 'employe.mainten*', 'maintenance-accessories.*', 'superadmin.service.*', 'manager.service.*', 'admin.service.*') ? 'open' : '' }}>
                             <summary class="sidebar-group-toggle"><i class="bi bi-tools"></i><span>Maintenance & Service</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                             <div class="sidebar-submenu">
-                                <a href="{{ route('maintenances.index') }}" class="sidebar-link {{ request()->routeIs('maintenances.*') ? 'active' : '' }}"><i class="bi bi-tools"></i><span>Maintenance Item</span></a>
-                                <a href="{{ route('maintenance-accessories.index') }}" class="sidebar-link {{ request()->routeIs('maintenance-accessories.*') ? 'active' : '' }}"><i class="bi bi-wrench-adjustable"></i><span>Maintenance Accessories</span></a>
-                                <a href="{{ route('services.index') }}" class="sidebar-link {{ request()->routeIs('services.*') ? 'active' : '' }}"><i class="bi bi-gear-wide-connected"></i><span>Data Service</span></a>
+                                <a href="{{ $maintenanceRoute && Route::has($maintenanceRoute) ? route($maintenanceRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('mainten.*', 'manager.mainten.*', 'admin.mainten.*', 'employe.mainten*') ? 'active' : '' }}"><i class="bi bi-tools"></i><span>Maintenance Item</span></a>
+                                @if(Route::has('maintenance-accessories.index'))
+<a href="{{ route('maintenance-accessories.index') }}" class="sidebar-link {{ request()->routeIs('maintenance-accessories.*') ? 'active' : '' }}"><i class="bi bi-wrench-adjustable"></i><span>Maintenance Accessories</span></a>
+@endif
+                                <a href="{{ $serviceRoute && Route::has($serviceRoute) ? route($serviceRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('superadmin.service.*', 'manager.service.*', 'admin.service.*') ? 'active' : '' }}"><i class="bi bi-gear-wide-connected"></i><span>Data Service</span></a>
                             </div>
                         </details>
                     @endif
                 @endif
 
-                <details class="sidebar-group" {{ request()->routeIs('accessories.*', 'stock-movements.*', 'items.*', 'transfers.*', 'rental-divisi.*', 'divisions.*', 'categories.*') ? 'open' : '' }}>
+                <details class="sidebar-group" {{ request()->routeIs('superadmin.acces.*', 'manager.acces.*', 'admin.acces.*', 'employe.acces*', 'superadmin.item.*', 'manager.item.*', 'admin.item.*', 'employe.item.*', 'superadmin.cat.*', 'admin.cat.*', 'stock-movements.*', 'transfers.*', 'rental-divisi.*', 'divisions.*') ? 'open' : '' }}>
                     <summary class="sidebar-group-toggle"><i class="bi bi-boxes"></i><span>Inventaris & Stok</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                     <div class="sidebar-submenu">
-                        <a href="{{ route('accessories.index') }}" class="sidebar-link {{ request()->routeIs('accessories.*') ? 'active' : '' }}"><i class="bi bi-boxes"></i><span>Data Accessories</span></a>
-                        <a href="{{ route('stock-movements.index') }}" class="sidebar-link {{ request()->routeIs('stock-movements.*') ? 'active' : '' }}"><i class="bi bi-clock-history"></i><span>Riwayat Stok</span></a>
-                        <a href="{{ route('items.index') }}" class="sidebar-link {{ request()->routeIs('items.*') ? 'active' : '' }}"><i class="bi bi-upc-scan"></i><span>Data Item</span></a>
-                        <a href="{{ route('transfers.index') }}" class="sidebar-link {{ request()->routeIs('transfers.*') ? 'active' : '' }}"><i class="bi bi-arrow-left-right"></i><span>Transfer Stok</span></a>
-                        <a href="{{ route('rental-divisi.index') }}" class="sidebar-link {{ request()->routeIs('rental-divisi.*') ? 'active' : '' }}"><i class="bi bi-building-check"></i><span>Peminjaman Divisi</span></a>
-                        <a href="{{ route('divisions.index') }}" class="sidebar-link {{ request()->routeIs('divisions.*') ? 'active' : '' }}"><i class="bi bi-building"></i><span>Divisi</span></a>
-                        <a href="{{ route('categories.index') }}" class="sidebar-link {{ request()->routeIs('categories.*') ? 'active' : '' }}"><i class="bi bi-tags"></i><span>Kategori</span></a>
+                        <a href="{{ $accessoryRoute && Route::has($accessoryRoute) ? route($accessoryRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('superadmin.acces.*', 'manager.acces.*', 'admin.acces.*', 'employe.acces*') ? 'active' : '' }}"><i class="bi bi-boxes"></i><span>Data Accessories</span></a>
+                        @if(Route::has('stock-movements.index'))
+<a href="{{ route('stock-movements.index') }}" class="sidebar-link {{ request()->routeIs('stock-movements.*') ? 'active' : '' }}"><i class="bi bi-clock-history"></i><span>Riwayat Stok</span></a>
+@endif
+                        <a href="{{ $itemRoute && Route::has($itemRoute) ? route($itemRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('superadmin.item.*', 'manager.item.*', 'admin.item.*', 'employe.item.*') ? 'active' : '' }}"><i class="bi bi-upc-scan"></i><span>Data Item</span></a>
+                        @if(Route::has('transfers.index'))
+<a href="{{ route('transfers.index') }}" class="sidebar-link {{ request()->routeIs('transfers.*') ? 'active' : '' }}"><i class="bi bi-arrow-left-right"></i><span>Transfer Stok</span></a>
+@endif
+                        @if(Route::has('rental-divisi.index'))
+<a href="{{ route('rental-divisi.index') }}" class="sidebar-link {{ request()->routeIs('rental-divisi.*') ? 'active' : '' }}"><i class="bi bi-building-check"></i><span>Peminjaman Divisi</span></a>
+@endif
+                        @if(Route::has('divisions.index'))
+<a href="{{ route('divisions.index') }}" class="sidebar-link {{ request()->routeIs('divisions.*') ? 'active' : '' }}"><i class="bi bi-building"></i><span>Divisi</span></a>
+@endif
+                        <a href="{{ $categoryRoute && Route::has($categoryRoute) ? route($categoryRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('superadmin.cat.*', 'admin.cat.*') ? 'active' : '' }}"><i class="bi bi-tags"></i><span>Kategori</span></a>
                     </div>
                 </details>
 
                 @if(auth()->user()->hasAnyRole(['superAdmin', 'manager', 'admin']))
-                    <details class="sidebar-group" {{ request()->routeIs('banks.*', 'reports.*') ? 'open' : '' }}>
+                    <details class="sidebar-group" {{ request()->routeIs('banks.*', 'rental.report', 'manager.rental.report', 'admin.rental.report') ? 'open' : '' }}>
                         <summary class="sidebar-group-toggle"><i class="bi bi-graph-up-arrow"></i><span>Laporan & Keuangan</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                         <div class="sidebar-submenu">
-                            <a href="{{ route('banks.index') }}" class="sidebar-link {{ request()->routeIs('banks.*') ? 'active' : '' }}"><i class="bi bi-bank"></i><span>Data Bank</span></a>
-                            <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports.*') ? 'active' : '' }}"><i class="bi bi-bar-chart"></i><span>Laporan</span></a>
+                            @if(Route::has('banks.index'))
+<a href="{{ route('banks.index') }}" class="sidebar-link {{ request()->routeIs('banks.*') ? 'active' : '' }}"><i class="bi bi-bank"></i><span>Data Bank</span></a>
+@endif
+                            <a href="{{ $reportRoute && Route::has($reportRoute) ? route($reportRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('rental.report', 'manager.rental.report', 'admin.rental.report') ? 'active' : '' }}"><i class="bi bi-bar-chart"></i><span>Laporan</span></a>
                         </div>
                     </details>
                 @endif
 
                 @if(auth()->user()->hasAnyRole(['superAdmin', 'manager']))
-                    <details class="sidebar-group" {{ request()->routeIs('superadmin.users.*') ? 'open' : '' }}>
+                    <details class="sidebar-group" {{ request()->routeIs('superadmin.account.*') ? 'open' : '' }}>
                         <summary class="sidebar-group-toggle"><i class="bi bi-sliders"></i><span>Manajemen</span><i class="bi bi-chevron-down sidebar-chevron"></i></summary>
                         <div class="sidebar-submenu">
                             @if(auth()->user()->hasRole('superAdmin'))
-                                <a href="{{ route('superadmin.users.index') }}" class="sidebar-link {{ request()->routeIs('superadmin.users.*') ? 'active' : '' }}"><i class="bi bi-person-gear"></i><span>Manajemen Pengguna</span></a>
+                                <a href="{{ $userManagementRoute && Route::has($userManagementRoute) ? route($userManagementRoute) : '#' }}" class="sidebar-link {{ request()->routeIs('superadmin.account.*') ? 'active' : '' }}"><i class="bi bi-person-gear"></i><span>Manajemen Pengguna</span></a>
                             @endif
-                            <a href="#" class="sidebar-link is-disabled" aria-disabled="true"><i class="bi bi-plug"></i><span>Integrasi Sistem</span><em>Segera</em></a>
+                            @if(auth()->user()->hasRole('superAdmin'))
+                                <a href="{{ route('superadmin.integrations.index') }}" class="sidebar-link {{ request()->routeIs('superadmin.integrations.*') ? 'active' : '' }}"><i class="bi bi-plug"></i><span>Integrasi Antar Aplikasi</span></a>
+                            @endif
                         </div>
                     </details>
                 @endif
@@ -93,9 +125,37 @@
     <main class="main-area {{ auth()->check() ? '' : 'guest-main' }}">
         @auth
             <header class="topbar">
-                <button class="mobile-menu" id="sidebarToggle" type="button" aria-label="Buka menu" aria-controls="appSidebar" aria-expanded="false"><i class="bi bi-list"></i></button>
+                <button class="sidebar-toggle-button" id="sidebarToggle" type="button" aria-label="Kecilkan sidebar" aria-controls="appSidebar" aria-expanded="true" title="Kecilkan / lebarkan sidebar"><i class="bi bi-layout-sidebar-inset"></i></button>
                 <div class="breadcrumb-line"><span>Workspace</span><i class="bi bi-chevron-right"></i><strong>@yield('breadcrumb', 'Dashboard')</strong></div>
-                <div class="topbar-right"><a href="{{ route('notifications.index') }}" class="topbar-date position-relative text-decoration-none" title="Notifikasi"><i class="bi bi-bell"></i> Notifikasi @if(auth()->user()->unreadNotifications()->count())<span class="badge text-bg-danger">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a><span class="system-status"><span></span> Sistem aktif</span><div class="topbar-date"><i class="bi bi-calendar3"></i> {{ now()->translatedFormat('d F Y') }}</div></div>
+                <div class="topbar-right">
+                    @if(Route::has('notifications.index'))
+                        <a href="{{ route('notifications.index') }}" class="topbar-date position-relative text-decoration-none" title="Notifikasi"><i class="bi bi-bell"></i> Notifikasi @if(auth()->user()->unreadNotifications()->count())<span class="badge text-bg-danger">{{ auth()->user()->unreadNotifications()->count() }}</span>@endif</a>
+                    @endif
+                    <span class="system-status"><span></span> Sistem aktif</span>
+                    <div class="topbar-date"><i class="bi bi-calendar3"></i> {{ now()->translatedFormat('d F Y') }}</div>
+                    <details class="topbar-profile">
+                        <summary class="topbar-profile-trigger" aria-label="Buka menu profil">
+                            @if(auth()->user()->image)
+                                <img src="{{ asset('images/profile/' . auth()->user()->image) }}" alt="Foto profil" class="topbar-profile-image">
+                            @else
+                                <span class="topbar-profile-fallback">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                            @endif
+                            <span class="topbar-profile-name">{{ auth()->user()->name }}</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </summary>
+                        <div class="topbar-profile-menu">
+                            <div class="topbar-profile-heading">
+                                <strong>{{ auth()->user()->name }}</strong>
+                                <small>{{ auth()->user()->email }}</small>
+                            </div>
+                            <a href="{{ route('profile.self.edit') }}"><i class="bi bi-person-gear"></i> Edit Profile</a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit"><i class="bi bi-box-arrow-right"></i> Logout</button>
+                            </form>
+                        </div>
+                    </details>
+                </div>
             </header>
         @endauth
         <div class="page-content {{ auth()->check() ? '' : 'guest-content' }}">
@@ -108,5 +168,70 @@
     </main>
 </div>
 @stack('scripts')
+<script>
+(function () {
+    function initAdhijasaSidebar() {
+        const shell = document.querySelector('.app-shell');
+        const sidebar = document.getElementById('appSidebar');
+        const toggle = document.getElementById('sidebarToggle');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        if (!shell || !sidebar || !toggle || toggle.dataset.sidebarBound === '1') return;
+        toggle.dataset.sidebarBound = '1';
+
+        const mobile = () => window.matchMedia('(max-width: 760px)').matches;
+        const setMobileOpen = (open) => {
+            sidebar.classList.toggle('sidebar-open', open);
+            backdrop?.classList.toggle('is-visible', open);
+            document.body.classList.toggle('sidebar-visible', open);
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+        };
+
+        toggle.addEventListener('click', function (event) {
+            event.preventDefault();
+            if (mobile()) {
+                setMobileOpen(!sidebar.classList.contains('sidebar-open'));
+                return;
+            }
+            const collapsed = shell.classList.toggle('sidebar-collapsed');
+            toggle.setAttribute('aria-expanded', String(!collapsed));
+            toggle.setAttribute('aria-label', collapsed ? 'Lebarkan sidebar' : 'Kecilkan sidebar');
+            toggle.title = collapsed ? 'Lebarkan sidebar' : 'Kecilkan sidebar';
+        });
+
+        backdrop?.addEventListener('click', () => setMobileOpen(false));
+        sidebar.querySelectorAll('.sidebar-group > summary').forEach((summary) => {
+            summary.addEventListener('click', function (event) {
+                if (!shell.classList.contains('sidebar-collapsed') || mobile()) return;
+                event.preventDefault();
+                const group = this.parentElement;
+                const opening = !group.open;
+                sidebar.querySelectorAll('.sidebar-group[open]').forEach((other) => {
+                    if (other !== group) other.open = false;
+                });
+                group.open = opening;
+            });
+        });
+
+        sidebar.querySelectorAll('.sidebar-group').forEach((group) => {
+            group.addEventListener('toggle', function () {
+                if (!shell.classList.contains('sidebar-collapsed') || mobile() || !group.open) return;
+                sidebar.querySelectorAll('.sidebar-group[open]').forEach((other) => {
+                    if (other !== group) other.open = false;
+                });
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            if (!mobile()) setMobileOpen(false);
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAdhijasaSidebar, { once: true });
+    } else {
+        initAdhijasaSidebar();
+    }
+})();
+</script>
 </body>
 </html>

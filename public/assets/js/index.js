@@ -3,8 +3,9 @@ $(function() {
 
 	
 // chart 1
-
-  var ctx = document.getElementById("chart1").getContext('2d');
+  var safeCanvas = document.getElementById('chart1');
+  if (safeCanvas && typeof Chart !== 'undefined') {
+var ctx = safeCanvas.getContext('2d');
    
   var gradientStroke1 = ctx.createLinearGradient(0, 0, 0, 300);
       gradientStroke1.addColorStop(0, '#6078ea');  
@@ -59,9 +60,13 @@ $(function() {
       });
 	  
 	 
-// chart 2
 
- var ctx = document.getElementById("chart2").getContext('2d');
+  }
+
+// chart 2
+  var safeCanvas = document.getElementById('chart2');
+  if (safeCanvas && typeof Chart !== 'undefined') {
+var ctx = safeCanvas.getContext('2d');
 
   var gradientStroke1 = ctx.createLinearGradient(0, 0, 0, 300);
       gradientStroke1.addColorStop(0, '#fc4a1a');
@@ -115,8 +120,12 @@ $(function() {
 
    
 
+
+  }
+
 // worl map
 
+if (jQuery('#geographic-map-2').length && typeof jQuery.fn.vectorMap === 'function') {
 jQuery('#geographic-map-2').vectorMap(
 {
     map: 'world_mill_en',
@@ -155,11 +164,13 @@ jQuery('#geographic-map-2').vectorMap(
     selectedRegions: [],
     showTooltip: true,
 });
+}
 
 
 // chart 3
-
- var ctx = document.getElementById('chart3').getContext('2d');
+  var safeCanvas = document.getElementById('chart3');
+  if (safeCanvas && typeof Chart !== 'undefined') {
+var ctx = safeCanvas.getContext('2d');
 
   var gradientStroke1 = ctx.createLinearGradient(0, 0, 0, 300);
       gradientStroke1.addColorStop(0, '#00b09b');
@@ -204,9 +215,13 @@ jQuery('#geographic-map-2').vectorMap(
 
 
 
-// chart 4
 
-var ctx = document.getElementById("chart4").getContext('2d');
+  }
+
+// chart 4
+  var safeCanvas = document.getElementById('chart4');
+  if (safeCanvas && typeof Chart !== 'undefined') {
+var ctx = safeCanvas.getContext('2d');
 
   var gradientStroke1 = ctx.createLinearGradient(0, 0, 0, 300);
       gradientStroke1.addColorStop(0, '#ee0979');
@@ -257,9 +272,13 @@ var ctx = document.getElementById("chart4").getContext('2d');
 
 
 
-  // chart 5
+  
+  }
 
-    var ctx = document.getElementById("chart5").getContext('2d');
+// chart 5
+  var safeCanvas = document.getElementById('chart5');
+  if (safeCanvas && typeof Chart !== 'undefined') {
+var ctx = safeCanvas.getContext('2d');
    
       var gradientStroke1 = ctx.createLinearGradient(0, 0, 0, 300);
       gradientStroke1.addColorStop(0, '#f54ea2');
@@ -308,7 +327,10 @@ var ctx = document.getElementById("chart4").getContext('2d');
 					  }
 				  }
 			  }
-      });
+   
+  }
+
+   });
 
 
 

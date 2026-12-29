@@ -153,6 +153,12 @@
             </ul>
         </li>
         <li>
+            <a href="{{ route('superadmin.integrations.index') }}">
+                <div class="parent-icon"><i class='bx bx-plug'></i></div>
+                <div class="menu-title">Integrasi Antar Aplikasi</div>
+            </a>
+        </li>
+        <li>
             <a href="javascript:;" class="has-arrow">
                 <div class="parent-icon"><i class='bx bx-user-plus'></i>
                 </div>

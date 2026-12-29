@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'stock_integration' => [
+        'system' => env('STOCK_INTEGRATION_SYSTEM', 'rental'),
+        'shared_secret' => env('STOCK_INTEGRATION_SHARED_SECRET'),
+        'penjualan_url' => env('PENJUALAN_APP_URL'),
+        'penjualan_token' => env('PENJUALAN_APP_INTEGRATION_TOKEN'),
+    ],
+
 ];

@@ -104,6 +104,7 @@
 <!-- search modal -->
 <!-- end search modal -->
 
+@vite('resources/js/app.js')
 @include('layouts.component.js')
 </body>
 
