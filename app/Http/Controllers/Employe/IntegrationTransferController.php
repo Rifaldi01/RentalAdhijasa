@@ -524,7 +524,7 @@ class IntegrationTransferController extends Controller
                     ->exists();
 
                 if ($uuidAlreadyUsed) {
-                    report(new \\RuntimeException(
+                    report(new \RuntimeException(
                         "Accessory integration UUID {$integrationUuid} is already assigned to another partner mapping; {$remoteSystem} mapping was not created."
                     ));
                     continue;
