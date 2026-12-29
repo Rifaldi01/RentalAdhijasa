@@ -133,12 +133,23 @@ const initializeIntegrationForm = function () {
     const divisionSelect = document.getElementById('division-id');
     const targetSelect = document.getElementById('target-system');
     const divisionWrap = document.getElementById('division-wrap');
-    if (targetSelect) targetSelect.addEventListener('change', function () {
+    function reloadCatalogForTarget() {
+        if (!targetSelect) return;
+
         const url = new URL(window.location.href);
         url.searchParams.set('target_system', targetSelect.value);
         url.searchParams.delete('division_id');
         window.location.href = url.toString();
-    });
+    }
+
+    // Select2 memicu event change melalui jQuery. addEventListener native saja
+    // tidak cukup untuk menangkap perubahan sintetis dari Select2.
+    if (targetSelect && window.jQuery) {
+        window.jQuery(targetSelect).off('change.integrationTarget')
+            .on('change.integrationTarget', reloadCatalogForTarget);
+    } else if (targetSelect) {
+        targetSelect.addEventListener('change', reloadCatalogForTarget);
+    }
     function updateDivisionControl() {
         if (!divisionSelect || !targetSelect) return;
         const isPenjualan = targetSelect.value === 'penjualan';
