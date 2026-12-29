@@ -27,7 +27,7 @@
                     </select>
                     <small class="text-muted">Katalog akan dimuat ulang sesuai aplikasi tujuan.</small>
                 </div>
-                <div class="col-md-6 mb-3" id="division-wrap">
+                <div class="col-md-6 mb-3" id="division-wrap" style="{{ $selectedTarget === 'penjualan' ? '' : 'display: none;' }}">
                     <label class="form-label">Minta dari Divisi PenjualanApp</label>
                     <select name="division_id" id="division-id" class="form-select"
                         {{ $selectedTarget === 'penjualan' ? 'required' : '' }}
@@ -144,6 +144,11 @@ const initializeIntegrationForm = function () {
         const isPenjualan = targetSelect.value === 'penjualan';
         const catalogUnavailable = {{ $catalogError ? 'true' : 'false' }};
         const shouldDisable = !isPenjualan || catalogUnavailable;
+
+        // Selector divisi hanya ditampilkan ketika aplikasi tujuan adalah PenjualanApp.
+        if (divisionWrap) {
+            divisionWrap.style.display = isPenjualan ? '' : 'none';
+        }
 
         // Atur native select dan instance Select2 sekaligus. Select2 dapat tetap
         // membuka dropdown jika hanya properti DOM yang diubah setelah inisialisasi.
