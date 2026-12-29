@@ -1,30 +1,58 @@
 @extends('layouts.master')
 @section('content')
-<style>
+@php
+    $metricA = (int) ($item ?? 0);
+    $metricB = (int) ($maintenance ?? 0);
+    $metricC = (int) ($rental ?? 0);
+    $metricD = (int) ($jumlah ?? 0);
+    $categoryRows = $itemsByCategory ?? collect();
+    $maxCategory = max(1, (int) $categoryRows->max('total'));
+    $rentalRows = $rentals ?? collect();
+    $rentalCount = $rentalRows->count();
+@endphp
 
- .role-home{--ink:#0b1b5e;--accent:#950341;--wash:#f8edf2;--line:#eadde3;font-family:'DM Sans',sans-serif;color:#292638}
- .role-home .hero{background:linear-gradient(115deg,#0b1b5e 0%,#30234f 54%,#950341 115%);border-radius:5px;padding:32px 34px;color:white;position:relative;overflow:hidden}
- .role-home .hero:after{content:"A";position:absolute;right:34px;top:-45px;font:900 220px Georgia,serif;color:#ffffff10}
- .role-home .hero-kicker{letter-spacing:.24em;font-size:10px;font-weight:800;color:#e9b8ca}.role-home h1{font:700 clamp(25px,3vw,36px) Georgia,serif;color:white;margin:12px 0}.role-home .hero p{color:#f0dfe7;max-width:620px;margin:0}
- .role-home .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:20px 0;background:#fff;border:1px solid var(--line)}.role-home .metric{padding:19px;border-right:1px solid var(--line);position:relative}.role-home .metric:last-child{border:0}.role-home .metric-icon{font-size:20px;color:#950341;margin-bottom:14px}.role-home .metric-label{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#897783}.role-home .metric-value{font:700 29px Georgia,serif;color:#0b1b5e;margin-top:6px}
- .role-home .lower{display:grid;grid-template-columns:.85fr 1.15fr;gap:16px}.role-home .panel{background:#fff;border:1px solid var(--line);padding:23px;border-radius:5px}.role-home .panel h2{font:700 19px Georgia,serif;color:#0b1b5e;margin:0 0 6px}.role-home .panel-sub{font-size:12px;color:#8a7882;margin-bottom:17px}.role-home .action-link{display:flex;align-items:center;gap:12px;padding:14px 3px;border-bottom:1px solid #f0e7eb;color:#343044;text-decoration:none;font-size:13px;font-weight:600}.role-home .action-link:last-child{border:0}.role-home .action-link>i:first-child{font-size:18px;color:#950341}
- 
-.role-home .focus-row,.role-home .check-row{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);font-size:13px;color:#617487}.role-home .focus-row b{color:var(--ink)}.role-home .check-row{justify-content:flex-start;align-items:center;color:#33475a}.role-home .check-row i{color:var(--accent);font-size:18px}.role-home .governance>div{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.role-home .governance b{font:800 12px 'Manrope';color:var(--accent)}.role-home .governance span{font-size:13px;font-weight:650;color:var(--ink)}
-@media(max-width:900px){.role-home .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.role-home .lower{grid-template-columns:1fr}}
-@media(max-width:520px){.role-home .hero{padding:22px}.role-home .metrics{gap:8px}.role-home .metric{padding:13px}.role-home .metric-value{font-size:23px}}
+<style>
+.adx{--ink:#0b1b5e;--wine:#950341;--line:#eadde3;color:#292638;font-family:'DM Sans',sans-serif}.adx .mast{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:8px 0 22px}.adx .kicker{font-size:10px;letter-spacing:.24em;font-weight:800;color:var(--wine)}.adx h1{font:700 clamp(26px,3vw,38px) Georgia,serif;color:var(--ink);margin:9px 0}.adx .sub{font-size:13px;color:#897d85;max-width:660px}.adx .datebox{border-left:3px solid var(--wine);padding:8px 13px;color:#655560;font:13px Georgia,serif}
+.adx .feature{background:linear-gradient(110deg,#0b1b5e 0%,#25264e 55%,#950341 115%);padding:26px 30px;color:#fff;position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:18px}.adx .feature:after{content:"A";position:absolute;right:7%;top:-58px;font:900 220px Georgia,serif;color:#ffffff0c}.adx .feature small{letter-spacing:.25em;color:#e8b7c9;font-size:10px;font-weight:800}.adx .feature strong{display:block;font:700 25px Georgia,serif;margin:9px 0}.adx .feature p{color:#f0dfe7;font-size:13px;margin:0;max-width:660px}.adx .feature-mark{z-index:1;border:1px solid #ffffff4d;width:64px;height:64px;display:grid;place-items:center;font-size:27px}
+.adx .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:#fff;border:1px solid var(--line);margin:16px 0}.adx .metric{padding:18px;border-right:1px solid var(--line);transition:.2s}.adx .metric:last-child{border:0}.adx .metric:hover{background:#fcf6f8}.adx .metric-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#95838d}.adx .metric-value{font:700 32px Georgia,serif;color:var(--ink);margin:10px 0 4px}.adx .metric-foot{font-size:11px;color:#9b8c94}.adx .metric-icon{font-size:19px;color:var(--wine)}
+.adx .columns{display:grid;grid-template-columns:.92fr 1.08fr;gap:16px}.adx .panel{background:#fff;border:1px solid var(--line);padding:22px;min-width:0}.adx .panel-title{font:700 19px Georgia,serif;color:var(--ink);margin:0}.adx .panel-desc{font-size:11px;color:#9b8c94;margin:6px 0 18px}.adx .mix-row{display:grid;grid-template-columns:105px 1fr 30px;gap:9px;align-items:center;margin:14px 0;font-size:12px;color:#71616b}.adx .mix-track{height:7px;background:#f4eaf0}.adx .mix-fill{height:100%;background:linear-gradient(90deg,#0b1b5e,#950341)}.adx .mix-row button{border:0;background:none;color:inherit;text-align:left;padding:0}.adx .mix-row b{text-align:right;color:var(--ink)}
+.adx .action{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #f0e7eb;text-decoration:none;color:#403744;font-size:12px;font-weight:700}.adx .action:hover{color:var(--wine);padding-left:6px}.adx .action i:first-child{color:var(--wine);font-size:18px;width:25px}.adx .action i:last-child{margin-left:auto;color:#a8949e}
+.adx .tablebar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:13px;flex-wrap:wrap}.adx .search{border:1px solid var(--line);padding:8px 10px;font:12px 'DM Sans';min-width:180px}.adx table{width:100%;border-collapse:collapse;font-size:12px}.adx th{text-align:left;color:#9a8791;text-transform:uppercase;font-size:10px;letter-spacing:.1em;padding:11px 8px;border-bottom:1px solid var(--line)}.adx td{padding:12px 8px;border-bottom:1px solid #f3eaee;color:#594b54}.adx .pill{background:#f8edf2;color:var(--wine);padding:5px 9px;font-size:10px}.adx .empty{padding:24px;text-align:center;color:#9b8c94;font-size:12px}
+@media(max-width:900px){.adx .metrics{grid-template-columns:repeat(2,1fr)}.adx .metric:nth-child(2){border-right:0}.adx .metric{border-bottom:1px solid var(--line)}.adx .columns{grid-template-columns:1fr}.adx .mast{align-items:flex-start;flex-direction:column}}@media(max-width:520px){.adx .feature{padding:20px}.adx .metrics{margin:10px 0}.adx .metric{padding:12px}.adx .metric-value{font-size:25px}}
 </style>
-<div class="role-home">
- <section class="hero mb-3"><div class="hero-kicker">ADHIJASA / EMPLOYE WORKSPACE</div><h1>Inventory & Dispatch</h1><p>Pantau kesiapan unit, penanganan perawatan, dan arus barang di gudang.</p></section>
- <section class="metrics"><div class="metric"><div class="metric-icon"><i class="bi bi-box"></i></div><div class="metric-label">Unit terdata</div><div class="metric-value">{{ number_format((float) ($item ?? 0), 0, ',', '.') }}</div></div>
-<div class="metric"><div class="metric-icon"><i class="bi bi-wrench-adjustable"></i></div><div class="metric-label">Perlu perawatan</div><div class="metric-value">{{ number_format((float) ($maintenance ?? 0), 0, ',', '.') }}</div></div>
-<div class="metric"><div class="metric-icon"><i class="bi bi-truck-front"></i></div><div class="metric-label">Sedang disewa</div><div class="metric-value">{{ number_format((float) ($rental ?? 0), 0, ',', '.') }}</div></div>
-<div class="metric"><div class="metric-icon"><i class="bi bi-clock-history"></i></div><div class="metric-label">Segera kembali</div><div class="metric-value">{{ number_format((float) ($jumlah ?? 0), 0, ',', '.') }}</div></div></section>
- <section class="lower">
-  <div class="panel"><h2>Warehouse pulse</h2><div class="panel-sub">Indikator kesiapan aset dan aktivitas harian.</div><div class="focus-row"><span>Item tercatat</span><b>{{ number_format((float)($item ?? 0),0,',','.') }}</b></div><div class="focus-row"><span>Dalam perawatan</span><b>{{ number_format((float)($maintenance ?? 0),0,',','.') }}</b></div><div class="focus-row"><span>Jadwal kembali dekat</span><b>{{ number_format((float)($jumlah ?? 0),0,',','.') }}</b></div></div>
-  <div class="panel"><h2>Warehouse actions</h2><div class="panel-sub">Akses langsung ke area kerja sesuai peran Anda.</div>@if(\Illuminate\Support\Facades\Route::has('employe.item.index'))<a class="action-link" href="{{ route('employe.item.index') }}"><i class="bi bi-upc"></i><span>Master item</span><i class="bi bi-arrow-up-right ms-auto"></i></a>@endif
-@if(\Illuminate\Support\Facades\Route::has('employe.acces'))<a class="action-link" href="{{ route('employe.acces') }}"><i class="bi bi-boxes"></i><span>Persediaan accessories</span><i class="bi bi-arrow-up-right ms-auto"></i></a>@endif
-@if(\Illuminate\Support\Facades\Route::has('employe.integration.incoming'))<a class="action-link" href="{{ route('employe.integration.incoming') }}"><i class="bi bi-box-arrow-in-down-left"></i><span>Barang masuk</span><i class="bi bi-arrow-up-right ms-auto"></i></a>@endif
-@if(\Illuminate\Support\Facades\Route::has('employe.integration.outgoing'))<a class="action-link" href="{{ route('employe.integration.outgoing') }}"><i class="bi bi-box-arrow-up-right"></i><span>Pengiriman barang</span><i class="bi bi-arrow-up-right ms-auto"></i></a>@endif</div>
- </section>
+<div class="adx">
+<header class="mast"><div><div class="kicker">ADHIJASA / MANAGEMENT REPORT</div><h1>Asset Readiness & Dispatch</h1><div class="sub">Kontrol kesiapan aset, perawatan, dan jadwal barang kembali agar proses serah-terima lebih tertib.</div></div><div class="datebox">{{ now()->translatedFormat('d F Y') }}<br><small>Operational briefing</small></div></header>
+<section class="feature"><div><small>ADHIJASA · GUDANG BRIEFING</small><strong>Asset Readiness & Dispatch</strong><p>Kontrol kesiapan aset, perawatan, dan jadwal barang kembali agar proses serah-terima lebih tertib.</p></div><div class="feature-mark"><i class="bi bi-columns-gap"></i></div></section>
+<section class="metrics"><article class="metric"><div class=""><span class="metric-icon"><i class="bi bi-calendar2-check"></i></span></div><div class="metric-label">Unit terdata</div><div class="metric-value">{{ number_format($metricA, 0, ',', '.') }}</div><div class="metric-foot">Posisi operasional saat ini</div></article><article class="metric"><div class=""><span class="metric-icon"><i class="bi bi-check2-circle"></i></span></div><div class="metric-label">Dalam perawatan</div><div class="metric-value">{{ number_format($metricB, 0, ',', '.') }}</div><div class="metric-foot">Akumulasi data tercatat</div></article><article class="metric"><div class=""><span class="metric-icon"><i class="bi bi-exclamation-triangle"></i></span></div><div class="metric-label">Sedang disewa</div><div class="metric-value">{{ number_format($metricC, 0, ',', '.') }}</div><div class="metric-foot">Perlu pemantauan</div></article><article class="metric"><div class=""><span class="metric-icon"><i class="bi bi-people"></i></span></div><div class="metric-label">Jadwal kembali</div><div class="metric-value">{{ number_format($metricD, 0, ',', '.') }}</div><div class="metric-foot">Basis data aplikasi</div></article></section>
+<div class="columns"><section class="panel"><div class="panel-head"><div><h2>Komposisi inventaris</h2><p>Distribusi unit berdasarkan kategori yang tercatat.</p></div><span class="pill">LIVE DATA</span></div>
+@if($categoryRows->isEmpty())<div class="empty">Belum ada data kategori inventaris.</div>@else
+@foreach($categoryRows as $categoryRow)
+<div class="mix-row"><button type="button" class="category-filter" data-category="{{ strtolower(optional($categoryRow->cat)->name ?? 'tanpa kategori') }}">{{ \Illuminate\Support\Str::limit(optional($categoryRow->cat)->name ?? 'Tanpa kategori', 17) }}</button><div class="mix-track"><div class="mix-fill" style="width:{{ min(100, ((int) $categoryRow->total / $maxCategory) * 100) }}%"></div></div><b>{{ number_format((int) $categoryRow->total, 0, ',', '.') }}</b></div>
+@endforeach
+@endif</section><section class="panel"><div class=""><div><h2>Akses operasional</h2><p>Pintasan ke area kerja yang relevan.</p></div></div>
+@if(\Illuminate\Support\Facades\Route::has('employe.item.index'))<a class="action" href="{{ route('employe.item.index') }}"><i class="bi bi-upc"></i><span>Master item</span><i class="bi bi-arrow-up-right"></i></a>@endif
+@if(\Illuminate\Support\Facades\Route::has('employe.acces'))<a class="action" href="{{ route('employe.acces') }}"><i class="bi bi-boxes"></i><span>Persediaan accessories</span><i class="bi bi-arrow-up-right"></i></a>@endif
+@if(\Illuminate\Support\Facades\Route::has('employe.integration.incoming'))<a class="action" href="{{ route('employe.integration.incoming') }}"><i class="bi bi-box-arrow-in-down-left"></i><span>Barang masuk</span><i class="bi bi-arrow-up-right"></i></a>@endif
+@if(\Illuminate\Support\Facades\Route::has('employe.integration.outgoing'))<a class="action" href="{{ route('employe.integration.outgoing') }}"><i class="bi bi-box-arrow-up-right"></i><span>Pengiriman barang</span><i class="bi bi-arrow-up-right"></i></a>@endif
+</section></div>
+<section class="panel" style="margin-top:15px"><h2>Kesiapan aset gudang</h2><p>Ringkasan prioritas berdasarkan indikator inventaris.</p><div class="focus-row" style="display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)"><span>Total unit terdata</span><b>{{ number_format($metricA,0,',','.') }}</b></div><div class="focus-row" style="display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)"><span>Dalam perawatan</span><b>{{ number_format($metricB,0,',','.') }}</b></div><div class="focus-row" style="display:flex;justify-content:space-between;padding:13px 0"><span>Jadwal kembali dekat</span><b>{{ number_format($metricD,0,',','.') }}</b></div></section>
+<div class="category-selection" aria-live="polite" style="font-size:11px;color:#8998a5;margin-top:10px">Pilih kategori pada grafik untuk menyorot fokus inventaris.</div>
 </div>
+<script>
+(function(){
+ const root=document.querySelector('.adx'); if(!root)return;
+ const search=root.querySelector('#rentalSearch');
+ const rows=[...root.querySelectorAll('#rentalRows tr[data-search]')];
+ search?.addEventListener('input',()=>{const q=search.value.toLowerCase().trim();rows.forEach(row=>row.hidden=!row.dataset.search.includes(q));});
+ root.querySelectorAll('.category-filter').forEach(btn=>btn.addEventListener('click',()=>{
+   root.querySelectorAll('.category-filter').forEach(x=>x.classList.remove('selected'));
+   btn.classList.add('selected');
+   const label=btn.dataset.category;
+   const target=root.querySelector('.category-selection');
+   if(target)target.textContent='Kategori dipilih: '+label;
+ }));
+ const clock=root.querySelector('[data-live-clock]');
+ if(clock){const tick=()=>clock.textContent=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});tick();setInterval(tick,1000);}
+})();
+</script>
 @endsection
