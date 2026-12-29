@@ -499,10 +499,34 @@ class IntegrationTransferController extends Controller
                     ->first();
 
                 if ($mapping) {
-                    $mapping->update([
-                        'integration_uuid' => $integrationUuid,
+                    // integration_uuid bersifat unik secara global. Jangan menimpa UUID
+                    // yang sudah dipakai mapping partner lain (mis. PenjualanApp).
+                    $uuidAlreadyUsed = IntegrationAccessoryMapping::query()
+                        ->where('integration_uuid', $integrationUuid)
+                        ->where('id', '!=', $mapping->id)
+                        ->exists();
+
+                    $updates = [
                         'remote_accessories_id' => $remoteId,
-                    ]);
+                    ];
+
+                    if (!$uuidAlreadyUsed) {
+                        $updates['integration_uuid'] = $integrationUuid;
+                    }
+
+                    $mapping->update($updates);
+                    continue;
+                }
+
+                // Hindari duplicate-key jika UUID katalog sudah dimiliki partner lain.
+                $uuidAlreadyUsed = IntegrationAccessoryMapping::query()
+                    ->where('integration_uuid', $integrationUuid)
+                    ->exists();
+
+                if ($uuidAlreadyUsed) {
+                    report(new \\RuntimeException(
+                        "Accessory integration UUID {$integrationUuid} is already assigned to another partner mapping; {$remoteSystem} mapping was not created."
+                    ));
                     continue;
                 }
 
