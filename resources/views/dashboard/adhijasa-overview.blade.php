@@ -15,6 +15,7 @@
         $chartCoords[] = $x . ',' . $y;
     }
     $chartLine = implode(' ', $chartCoords);
+    $chartLine = $chartLine ?: '0,110 700,110';
     $chartArea = '0,130 ' . $chartLine . ' 700,130';
 @endphp
 <style>
@@ -84,7 +85,7 @@
     </section>
     <div class="av-lower">
         <section class="av-panel">
-            <h2>Jadwal sewa minggu ini</h2><p>Jadwal rental berdasarkan data yang tersedia.</p>
+            <h2>Jadwal rental mendatang</h2><p>Jadwal rental berdasarkan data yang tersedia.</p>
             <div class="av-schedule">
                 @forelse($rows->take(5) as $index => $rentalRow)
                     @php $start = $rentalRow->date_start ? \Carbon\Carbon::parse($rentalRow->date_start) : now(); $end = $rentalRow->date_end ? \Carbon\Carbon::parse($rentalRow->date_end) : $start; $duration = max(1, $start->diffInDays($end)); $barWidth = min(100, max(24, $duration * 9)); @endphp
@@ -97,7 +98,7 @@
         <section class="av-panel">
             <h2>Aktivitas hari ini</h2><p>Ringkasan aktivitas operasional.</p>
             <div class="av-activity">
-                <div class="av-activity-item"><span class="av-dot"></span><div><strong>{{ number_format((int) ($dashboardPaymentCount ?? 0),0,',','.') }} transaksi pembayaran tercatat</strong><small>Ringkasan data pembayaran</small></div></div>
+                <div class="av-activity-item"><span class="av-dot"></span><div><strong>{{ number_format((int) ($dashboardCustomerCount ?? 0),0,',','.') }} pelanggan terdata</strong><small>Ringkasan data pembayaran</small></div></div>
                 <div class="av-activity-item"><span class="av-dot"></span><div><strong>{{ number_format((int) ($dashboardActiveCount ?? 0),0,',','.') }} rental sedang berjalan</strong><small>Status operasional saat ini</small></div></div>
                 <div class="av-activity-item"><span class="av-dot"></span><div><strong>{{ number_format((int) ($dashboardIssueCount ?? 0),0,',','.') }} rental perlu perhatian</strong><small>Perlu tindak lanjut</small></div></div>
                 <div class="av-activity-item"><span class="av-dot"></span><div><strong>{{ number_format((int) ($dashboardMaintenanceCount ?? 0),0,',','.') }} unit dalam perawatan</strong><small>Kondisi inventaris</small></div></div>
