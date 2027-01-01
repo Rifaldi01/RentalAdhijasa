@@ -37,6 +37,25 @@
 @media(max-width:1050px){.adx-v2 .av-assets{grid-template-columns:repeat(3,minmax(0,1fr))}.adx-v2 .av-hero-grid{grid-template-columns:minmax(0,1.3fr) minmax(250px,.9fr)}}
 @media(max-width:780px){.adx-v2 .av-hero-grid,.adx-v2 .av-lower{grid-template-columns:1fr}.adx-v2 .av-feature{min-height:270px}.adx-v2 .av-assets{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.adx-v2{padding:10px;border-radius:15px}.adx-v2 .av-top{align-items:flex-start;flex-direction:column}.adx-v2 .av-tools{width:100%}.adx-v2 .av-search{width:100%;min-width:0}.adx-v2 .av-primary{padding:10px 12px}.adx-v2 .av-mini-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.adx-v2 .av-assets{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.adx-v2 .av-panel{padding:13px}.adx-v2 .av-schedule-row{grid-template-columns:85px minmax(0,1fr)}}
+
+/* Adhijasa: refined ivory-and-navy business dashboard, distinct from the other rental brands. */
+.adx-v2{--a-line:#e8e6ed;color:#172044;background:linear-gradient(145deg,#f7f6f9 0%,#f1edf3 100%);border:1px solid #e6e0e9;box-shadow:0 16px 42px rgba(30,20,55,.08)}
+.adx-v2 .av-greeting,.adx-v2 .av-panel h2,.adx-v2 .av-feature-number,.adx-v2 .av-asset-head,.adx-v2 .av-asset strong,.adx-v2 .av-due strong,.adx-v2 .av-activity strong,.adx-v2 td{color:#172044}
+.adx-v2 .av-sub,.adx-v2 .av-panel p,.adx-v2 .av-feature-label,.adx-v2 .av-mini span,.adx-v2 .av-asset small,.adx-v2 .av-due small,.adx-v2 .av-activity small,.adx-v2 .av-months{color:#777286}
+.adx-v2 .av-panel{background:#fff;border:1px solid #e9e5ed;box-shadow:0 8px 22px rgba(35,22,55,.045);backdrop-filter:none}
+.adx-v2 .av-feature{background:linear-gradient(135deg,#fff 0%,#fbf8fb 100%)}
+.adx-v2 .av-mini,.adx-v2 .av-due,.adx-v2 .av-asset{background:#f8f6f9;border:1px solid #eee9f0}
+.adx-v2 .av-mini strong{color:#172044}.adx-v2 .av-primary{background:#950341;color:#fff}.adx-v2 .av-primary:hover{background:#760235;color:#fff}
+.adx-v2 .av-badge{background:#f8e5ed;color:#950341}.adx-v2 .av-progress{background:#eee8ef}.adx-v2 .av-progress span{background:linear-gradient(90deg,#0b1b5e,#950341)}
+.adx-v2 .av-schedule-row{border-color:#eee9f0}.adx-v2 .av-schedule-track{background:#eeeaf0}.adx-v2 .av-schedule-fill{background:linear-gradient(90deg,#0b1b5e,#950341)}
+.adx-v2 .av-dot{background:#0b1b5e}.adx-v2 .av-activity-item:nth-child(2) .av-dot{background:#950341}.adx-v2 .av-activity-item:nth-child(3) .av-dot{background:#b18a54}.adx-v2 .av-activity-item:nth-child(4) .av-dot{background:#7b6b91}
+.adx-v2 th{color:#777286;border-color:#eee9f0}.adx-v2 td{border-color:#f0edf2}.adx-v2 .av-status{background:#f8e5ed;color:#950341}
+.adx-v2 .av-chart .area{fill:rgba(149,3,65,.12)}.adx-v2 .av-chart .line{stroke:#950341}
+.adx-v2 .av-empty{color:#777286}
+.wrapper:has(.adx-v2) .sidebar-wrapper{background:linear-gradient(180deg,#0b1b5e 0%,#172653 58%,#950341 100%)!important}
+.wrapper:has(.adx-v2) header .navbar{background:linear-gradient(100deg,#0b1b5e,#34205f 70%,#950341)!important}
+.wrapper:has(.adx-v2) .page-wrapper{background:#f4f2f6}
+
 </style>
 <div class="adx-v2">
     <header class="av-top">
