@@ -10,11 +10,14 @@
     $dashboardMaintenanceCount = (int) ($maintenance ?? 0);
     $dashboardCustomerCount = (int) ($customer ?? 0);
     $dashboardHistoryCount = (int) ($history ?? 0);
+    $dashboardTotalItems = (int) (($itemsByCategory ?? collect())->sum('total'));
+    $dashboardAvailableItems = (int) (($itemsByCategory ?? collect())->sum('available'));
+    $dashboardUtilization = $dashboardTotalItems > 0 ? (int) round((($dashboardTotalItems - $dashboardAvailableItems) / $dashboardTotalItems) * 100) : 0;
     $dashboardMiniStats = [
         ['label'=>'Rental aktif','value'=>number_format($dashboardActiveCount,0,',','.')],
         ['label'=>'Rental selesai','value'=>number_format($dashboardHistoryCount,0,',','.')],
         ['label'=>'Pelanggan','value'=>number_format($dashboardCustomerCount,0,',','.')],
-        ['label'=>'Utilisasi aset','value'=>number_format((int) (($itemsByCategory ?? collect())->sum('total')) > 0 ? round(((($itemsByCategory ?? collect())->sum('total') - ($itemsByCategory ?? collect())->sum('available')) / ($itemsByCategory ?? collect())->sum('total')) * 100) : 0).'%'],
+        ['label'=>'Utilisasi aset','value'=>$dashboardUtilization.'%'],
     ];
     $dashboardHeroLabel = 'ADHIJASA / ADMIN / KASIR';
     $dashboardDueTitle = 'Pengembalian terdekat';
