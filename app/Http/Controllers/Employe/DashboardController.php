@@ -30,6 +30,11 @@ class DashboardController extends Controller
 
         $today = Carbon::today();
         $threeDaysLater = $today->copy()->addDays(3);
+        $rentals = Rental::where('date_end', '<=', $threeDaysLater)
+            ->where('status', 1)
+            ->orderBy('date_end')
+            ->limit(10)
+            ->get(['id', 'customer_id', 'item_id', 'name_company', 'no_po', 'date_start', 'date_end', 'status']);
         $jumlah = Rental::where('date_end', '<=', $threeDaysLater)->where('status', 1)->count();
         return view('employe.index', compact(
             'rental',
@@ -39,6 +44,7 @@ class DashboardController extends Controller
             'item',
             'customer',
             'jumlah',
+            'rentals',
             'itemsByCategory'
         ));
     }
