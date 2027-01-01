@@ -1,30 +1,13 @@
 @extends('layouts.master')
 @section('content')
-@php
-    $dashboardRoleLabel = 'GUDANG';
-    $dashboardSubtitle = 'Pantau kesiapan inventaris, jadwal pengembalian, dan pergerakan barang.';
-    $dashboardMetricPrimary = (int) ($rental ?? 0);
-    $dashboardMetricPrimaryLabel = 'Rental berjalan';
-    $dashboardActiveCount = (int) ($rental ?? 0);
-    $dashboardIssueCount = (int) ($problem ?? 0);
-    $dashboardMaintenanceCount = (int) ($maintenance ?? 0);
-    $dashboardCustomerCount = (int) ($customer ?? 0);
-    $dashboardHistoryCount = (int) ($history ?? 0);
-    $dashboardTotalItems = (int) (($itemsByCategory ?? collect())->sum('total'));
-    $dashboardAvailableItems = (int) (($itemsByCategory ?? collect())->sum('available'));
-    $dashboardUtilization = $dashboardTotalItems > 0 ? (int) round((($dashboardTotalItems - $dashboardAvailableItems) / $dashboardTotalItems) * 100) : 0;
-    $dashboardMiniStats = [
-        ['label'=>'Rental aktif','value'=>number_format($dashboardActiveCount,0,',','.')],
-        ['label'=>'Rental selesai','value'=>number_format($dashboardHistoryCount,0,',','.')],
-        ['label'=>'Pelanggan','value'=>number_format($dashboardCustomerCount,0,',','.')],
-        ['label'=>'Utilisasi aset','value'=>$dashboardUtilization.'%'],
-    ];
-    $dashboardHeroLabel = 'ADHIJASA / GUDANG';
-    $dashboardDueTitle = 'Pengembalian terdekat';
-    $dashboardCreateRoute = '';
-    $dashboardPaymentCount = 0;
-    $itemsByCategory = $itemsByCategory ?? collect();
-    $rentals = $rentals ?? collect();
-@endphp
-@include('dashboard.adhijasa-overview')
+@php($cats=$itemsByCategory??collect()) @php($rows=$rentals??collect()) @php($total=(int)$cats->sum('total')) @php($available=(int)$cats->sum('available')) @php($ready=$total?round($available/$total*100):0)
+<style>
+.adh-wh{background:#f5f3f7;border:1px solid #e8e2eb;border-radius:18px;padding:22px;color:#202744}.adh-wh *{box-sizing:border-box}.adh-wh header{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px;gap:12px}.adh-wh h1{font-size:25px;font-weight:800;color:#0b1b5e;margin:0}.adh-wh h2{font-size:14px;font-weight:800;color:#0b1b5e;margin:0 0 5px}.adh-wh p{font-size:11px;color:#77798a;margin:4px 0 13px}.adh-wh .date{font-size:10px;background:white;border:1px solid #e9e3ed;border-radius:9px;padding:10px;color:#0b1b5e}.adh-wh .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:14px}.adh-wh .stat,.adh-wh .panel{background:#fff;border:1px solid #ebe6ee;border-radius:13px;padding:15px;min-width:0}.adh-wh .stat span{font-size:10px;color:#77798a}.adh-wh .stat strong{display:block;font-size:25px;color:#0b1b5e;margin-top:5px}.adh-wh .grid{display:grid;grid-template-columns:1.3fr .7fr;gap:13px}.adh-wh .barrow{display:grid;grid-template-columns:120px 1fr 30px;gap:9px;align-items:center;font-size:10px;margin:14px 0}.adh-wh .track{height:8px;background:#f0edf2;border-radius:20px;overflow:hidden}.adh-wh .track b{display:block;height:100%;background:linear-gradient(90deg,#0b1b5e,#950341)}.adh-wh .ring{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;margin:12px auto;background:conic-gradient(#950341 {{$ready}}%,#eeeaf0 0);position:relative}.adh-wh .ring:before{content:"";position:absolute;inset:13px;background:#fff;border-radius:50%}.adh-wh .ring strong{position:relative;color:#0b1b5e;font-size:23px}.adh-wh .legend{display:flex;justify-content:space-between;font-size:10px;color:#77798a;padding:6px 0}.adh-wh .legend b{color:#202744}.adh-wh .tablepanel{grid-column:1/-1;overflow-x:auto}.adh-wh table{width:100%;min-width:500px;border-collapse:collapse;font-size:10px}.adh-wh th{text-align:left;color:#88899a;font-size:9px;padding:9px;border-bottom:1px solid #eee}.adh-wh td{padding:10px 9px;border-bottom:1px solid #f1eef3}.adh-wh .pill{background:#f8e7ee;color:#950341;border-radius:20px;padding:5px 8px}.adh-wh .empty{text-align:center;color:#888;padding:15px}
+@media(max-width:800px){.adh-wh .stats{grid-template-columns:repeat(2,1fr)}.adh-wh .grid{grid-template-columns:1fr}}@media(max-width:520px){.adh-wh{padding:11px}.adh-wh header{align-items:flex-start;flex-direction:column}.adh-wh .stat{padding:11px}.adh-wh .stat strong{font-size:21px}}
+</style>
+<div class="adh-wh"><header><div><h1>Kontrol Gudang</h1><p>Kesiapan aset, ketersediaan unit, dan jadwal pengembalian Rental Adhijasa.</p></div><span class="date"><i class="bi bi-calendar3"></i> {{ now()->translatedFormat('l, d F Y') }}</span></header>
+<div class="stats"><article class="stat"><span>Total inventaris</span><strong>{{ number_format($total,0,',','.') }}</strong></article><article class="stat"><span>Unit tersedia</span><strong>{{ number_format($available,0,',','.') }}</strong></article><article class="stat"><span>Rental berjalan</span><strong>{{ number_format((int)($rental??0),0,',','.') }}</strong></article><article class="stat"><span>Unit perawatan</span><strong>{{ number_format((int)($maintenance??0),0,',','.') }}</strong></article></div>
+<div class="grid"><section class="panel"><h2>Komposisi inventaris</h2><p>Distribusi unit pada setiap kategori.</p>@forelse($cats as $cat)<div class="barrow"><span>{{ optional($cat->cat)->name??'Tanpa kategori' }}</span><div class="track"><b style="width:{{ $total?min(100,$cat->total/$total*100):0 }}%"></b></div><strong>{{ $cat->total }}</strong></div>@empty<div class="empty">Data inventaris belum tersedia.</div>@endforelse</section>
+<section class="panel"><h2>Kesiapan aset</h2><p>Persentase unit tersedia untuk disewakan.</p><div class="ring"><strong>{{ $ready }}%</strong></div><div class="legend"><span>Siap digunakan</span><b>{{ $available }}</b></div><div class="legend"><span>Digunakan / lainnya</span><b>{{ max(0,$total-$available) }}</b></div></section>
+<section class="panel tablepanel"><h2>Jadwal pengembalian</h2><p>Rental aktif dalam periode pemantauan.</p><table><thead><tr><th>Pelanggan</th><th>No. PO</th><th>Tanggal kembali</th><th>Status</th></tr></thead><tbody>@forelse($rows as $row)<tr><td>{{ $row->name_company??'Pelanggan' }}</td><td>{{ $row->no_po??'-' }}</td><td>{{ $row->date_end?\Carbon\Carbon::parse($row->date_end)->translatedFormat('d M Y'):'-' }}</td><td><span class="pill">Aktif</span></td></tr>@empty<tr><td colspan="4" class="empty">Tidak ada jadwal pengembalian dalam periode ini.</td></tr>@endforelse</tbody></table></section></div></div>
 @endsection
