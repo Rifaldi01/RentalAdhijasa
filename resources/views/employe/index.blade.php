@@ -19,6 +19,31 @@
 .adx .action{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #f0e7eb;text-decoration:none;color:#403744;font-size:12px;font-weight:700}.adx .action:hover{color:var(--wine);padding-left:6px}.adx .action i:first-child{color:var(--wine);font-size:18px;width:25px}.adx .action i:last-child{margin-left:auto;color:#a8949e}
 .adx .tablebar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:13px;flex-wrap:wrap}.adx .search{border:1px solid var(--line);padding:8px 10px;font:12px 'DM Sans';min-width:180px}.adx table{width:100%;border-collapse:collapse;font-size:12px}.adx th{text-align:left;color:#9a8791;text-transform:uppercase;font-size:10px;letter-spacing:.1em;padding:11px 8px;border-bottom:1px solid var(--line)}.adx td{padding:12px 8px;border-bottom:1px solid #f3eaee;color:#594b54}.adx .pill{background:#f8edf2;color:var(--wine);padding:5px 9px;font-size:10px}.adx .empty{padding:24px;text-align:center;color:#9b8c94;font-size:12px}
 @media(max-width:900px){.adx .metrics{grid-template-columns:repeat(2,1fr)}.adx .metric:nth-child(2){border-right:0}.adx .metric{border-bottom:1px solid var(--line)}.adx .columns{grid-template-columns:1fr}.adx .mast{align-items:flex-start;flex-direction:column}}@media(max-width:520px){.adx .feature{padding:20px}.adx .metrics{margin:10px 0}.adx .metric{padding:12px}.adx .metric-value{font-size:25px}}
+
+/* Dashboard refresh: Adhijasa identity */
+.adx{--ink:#0b1b5e;--wine:#950341;--line:#e8eaf1;background:#f7f8fb;padding:18px;border-radius:18px}
+.adx .feature{display:none}
+.adx .mast{align-items:center;padding:4px 2px 18px}
+.adx .kicker{color:#950341}
+.adx h1{font-family:'DM Sans',sans-serif;font-size:clamp(24px,2.6vw,32px);font-weight:800;color:#0b1b5e}
+.adx .datebox{border:1px solid #e8eaf1;border-left:3px solid #950341;border-radius:12px;background:#fff;box-shadow:0 3px 14px #0b1b5e08}
+.adx .metrics{gap:14px;background:transparent;border:0;margin:0 0 16px}
+.adx .metric{position:relative;background:#fff;border:1px solid #e8eaf1!important;border-radius:16px;padding:18px;box-shadow:0 4px 18px #0b1b5e08}
+.adx .metric:hover{background:#fff;transform:translateY(-2px);box-shadow:0 10px 24px #0b1b5e12}
+.adx .metric-icon{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#f4edf3;color:#950341}
+.adx .metric-value{font:800 29px 'DM Sans',sans-serif;color:#0b1b5e}
+.adx .columns{grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:14px}
+.adx .panel{border:1px solid #e8eaf1;border-radius:16px;box-shadow:0 4px 18px #0b1b5e08;padding:19px}
+.adx .panel-title,.adx .panel h2{font-family:'DM Sans',sans-serif;color:#0b1b5e;font-weight:800}
+.adx .mix-track{height:9px;border-radius:20px;background:#f1edf2;overflow:hidden}
+.adx .mix-fill{border-radius:20px;background:linear-gradient(120deg,#0b1b5e 0%,#34205f 52%,#950341 100%)}
+.adx .pill,.adx .action i:first-child{background:#f7edf2;color:#950341;border-radius:10px}
+.adx .action{border-radius:11px;padding:10px 12px}
+.adx .action:hover{background:#fbf7fa;color:#950341}
+.adx .search{border-radius:10px;padding:9px 11px}
+.adx .tablebar{margin-bottom:14px}
+@media(max-width:900px){.adx .columns{grid-template-columns:1fr}}
+
 </style>
 <div class="adx">
 <header class="mast"><div><div class="kicker">ADHIJASA / MANAGEMENT REPORT</div><h1>Asset Readiness & Dispatch</h1><div class="sub">Kontrol kesiapan aset, perawatan, dan jadwal barang kembali agar proses serah-terima lebih tertib.</div></div><div class="datebox">{{ now()->translatedFormat('d F Y') }}<br><small>Operational briefing</small></div></header>
